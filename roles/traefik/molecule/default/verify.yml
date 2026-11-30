@@ -51,7 +51,10 @@
         that:
           - "('image: traefik:' ~ traefik_version) in rendered"
           - "'CF_API_EMAIL=test@test.local' in rendered"
-          - "'CF_DNS_API_TOKEN=test-cloudflare-token' in rendered"
+          # The token lives in traefik.env, never in the diff-able compose file (#80).
+          - "'test-cloudflare-token' not in rendered"
+          - "'CF_DNS_API_TOKEN=' not in rendered"
+          - "'- ./traefik.env' in rendered"
           - "'traefik.http.routers.traefik.rule=Host(`traefik.test.local`)' in rendered"
           # The ACME store must sit on this mount (see traefik.yml below).
           - "'./letsencrypt:/letsencrypt' in rendered"
@@ -60,6 +63,30 @@
           - "'127.0.0.1:8081:8081' in rendered"
           - "'--entrypoints.dash.address=:8081' in rendered"
           - "'traefik.http.routers.traefik.service=api@internal' in rendered"
+
+    - name: Stat traefik.env
+      ansible.builtin.stat:
+        path: /opt/docker/traefik/traefik.env
+      register: traefik_env
+
+    - name: Assert traefik.env is root-owned and 0600
+      ansible.builtin.assert:
+        that:
+          - traefik_env.stat.exists
+          - traefik_env.stat.mode == '0600'
+          - traefik_env.stat.pw_name == 'root'
+          - traefik_env.stat.gr_name == 'root'
+
+    - name: Read rendered traefik.env
+      ansible.builtin.slurp:
+        src: /opt/docker/traefik/traefik.env
+      register: traefik_env_content
+
+    - name: Assert traefik.env carries the Cloudflare token
+      ansible.builtin.assert:
+        that:
+          - "'CF_DNS_API_TOKEN=test-cloudflare-token' in (traefik_env_content.content | b64decode).splitlines()"
+        quiet: true
 
     - name: Read rendered traefik.yml
       ansible.builtin.slurp:
@@ -96,4 +123,5 @@
           - "'command:' not in traefik_compose_alt"
           - "'LEGO_' not in traefik_compose_alt"
           - "'api@internal' not in traefik_compose_alt"
+          - "'test-cloudflare-token' not in traefik_compose_alt"
         fail_msg: "{{ traefik_compose_alt }}"

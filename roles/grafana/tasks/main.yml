@@ -19,6 +19,8 @@
     mode: "0600"
   become: true
   notify: Restart grafana compose project
+  # Renders a secret; --diff would print it as diff context (#80).
+  diff: false
 
 - name: Deploy grafana via docker compose
   community.docker.docker_compose_v2:

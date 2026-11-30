@@ -37,6 +37,8 @@
     dest: /opt/docker/arcane/docker-compose.yml
     mode: "0600"
   become: true
+  # Renders a secret; --diff would print it as diff context (#80).
+  diff: false
 
 # No restart handler: `up` already recreates exactly the services whose config
 # changed. A `state: restarted` handler on top of it restarted every container a

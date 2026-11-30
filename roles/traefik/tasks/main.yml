@@ -10,6 +10,22 @@
     mode: "0755"
   become: true
 
+# The Cloudflare token lives only in this file, so the compose file and its
+# --diff output carry no secret (#80). root:root because docker compose runs
+# as root here; no_log and diff: false keep the value out of every log.
+- name: Render traefik.env with the Cloudflare DNS token
+  ansible.builtin.template:
+    src: traefik.env.j2
+    dest: /opt/docker/traefik/traefik.env
+    owner: root
+    group: root
+    mode: "0600"
+  become: true
+  no_log: true
+  diff: false
+
+# No notify on the compose file or traefik.env: `up` below recreates Traefik
+# when either changes (compose hashes the env_file values too).
 - name: Render traefik docker-compose.yml from template
   ansible.builtin.template:
     src: docker-compose.yml.j2
@@ -18,7 +34,6 @@
     group: docker
     mode: "0600"
   become: true
-  notify: Restart traefik compose project
 
 - name: Render traefik static configuration from template
   ansible.builtin.template:
@@ -68,6 +83,8 @@
   become: true
   when: traefik_deploy | bool
 
+# The restart handler checks this result: a recreate already re-reads the
+# bind-mounted config files, so restarting as well would start Traefik twice.
 - name: Deploy traefik via docker compose
   community.docker.docker_compose_v2:
     project_src: /opt/docker/traefik
@@ -75,4 +92,5 @@
       - docker-compose.yml
     state: present
   become: true
+  register: traefik_compose_up
   when: traefik_deploy | bool

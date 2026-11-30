@@ -7,6 +7,21 @@ and this collection adheres to [Semantic Versioning](https://semver.org/spec/v2.
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-11-30
+
+### Security
+
+- `traefik`: the Cloudflare DNS token (`CF_DNS_API_TOKEN`) no longer appears in `docker-compose.yml`, so `--diff` runs stop printing it (#80). It is rendered into `/opt/docker/traefik/traefik.env` (root:root, 0600) by a task with `no_log: true` and `diff: false`, and the compose file loads it with `env_file`. On upgrade the container's environment is unchanged, so compose does not recreate it, but the first run's diff of `docker-compose.yml` still shows the old token as a removed line: run that one without `--diff`. **Rotate the Cloudflare token** if it appeared in diff output.
+- `arcane`, `grafana`, `librechat`, `n8n`, `semaphore`, `unifi`: every template task that renders a password, key or token sets `diff: false`, so `--diff` no longer prints those values (#80). The rendered files are unchanged.
+
+### Fixed
+
+- `traefik`: a version bump or compose change started Traefik twice: `docker compose up` recreated it, then the `Restart traefik compose project` handler restarted it again. The compose file and `traefik.env` no longer notify the handler, because `up` recreates on either change, and the handler is skipped when `up` already recreated the container. `traefik.yml` and `dynamic_conf.yml` still notify it, because they are single-file bind mounts that a running container does not see replaced.
+
+### Added
+
+- `traefik`: an `upgrade` molecule scenario that runs Traefik under Docker, starting from the 2.0.2 role from Galaxy. Each round counts the container's `start` events and checks that Traefik serves on 443 and runs with the expected image and token: moving the token to `traefik.env` (0 starts), a version bump (1), an unchanged re-run (0), a token rotation (1), an email change that touches the compose file and `traefik.yml` (1), and a `traefik.yml`-only change (1, from the handler). The default scenario asserts the compose file holds no token and `traefik.env` is root-owned 0600.
+
 ## [2.0.2] - 2026-11-26
 
 ### Fixed
