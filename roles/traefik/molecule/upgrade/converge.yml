@@ -1,0 +1,35 @@
+---
+# Starts from the released 2.0.2 role, which renders CF_DNS_API_TOKEN inline in
+# docker-compose.yml, one Traefik release behind, so verify.yml can apply this
+# checkout over it the way a host upgrades.
+- name: Fetch danmwallace.docker 2.0.2 from Galaxy
+  hosts: localhost
+  gather_facts: false
+  vars:
+    traefik_upgrade_old_path: "{{ lookup('env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/old_collection"
+  tasks:
+    - name: Install danmwallace.docker 2.0.2 outside the collections path
+      ansible.builtin.command:
+        argv:
+          - ansible-galaxy
+          - collection
+          - install
+          - danmwallace.docker:==2.0.2
+          - --no-deps
+          - -p
+          - "{{ traefik_upgrade_old_path }}"
+        creates: "{{ traefik_upgrade_old_path }}/ansible_collections/danmwallace/docker/roles/traefik"
+
+- name: Converge
+  hosts: molecule
+  gather_facts: true
+  tasks:
+    # By path: the FQCN resolves to this checkout, and the point is the old role.
+    - name: Apply the 2.0.2 traefik role at the previous Traefik release
+      ansible.builtin.include_role:  # noqa: role-name[path]
+        name: "{{ lookup('env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/old_collection/ansible_collections/danmwallace/docker/roles/traefik"
+      vars:
+        traefik_hostname: traefik.test.local
+        traefik_version: v3.7.18
+        traefik_cloudflare_api_token: test-cloudflare-token-1 # molecule-test-only: fake value, not a real credential
+        traefik_cloudflare_email: test@test.local

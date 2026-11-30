@@ -1,0 +1,56 @@
+---
+# Each round re-applies this checkout's traefik role with changed inputs, then
+# counts the Docker "start" events for the traefik container during the round
+# (a recreate and a restart each emit exactly one), checks that Traefik serves
+# on 443, and checks which token the running container got.
+- name: Verify
+  hosts: molecule
+  gather_facts: false
+  vars:
+    traefik_upgrade_rounds:
+      # The 2.0.2 compose file set the token inline; this one reads it from
+      # traefik.env. The resolved environment is identical and compose hashes
+      # the resolved service config, so the container is left alone.
+      - name: Token moves into traefik.env
+        traefik_version: v3.7.18
+        token: test-cloudflare-token-1 # molecule-test-only: fake value, not a real credential
+        email: test@test.local
+        expected_starts: 0
+      - name: Version bump
+        traefik_version: v3.7.19
+        token: test-cloudflare-token-1 # molecule-test-only: fake value, not a real credential
+        email: test@test.local
+        expected_starts: 1
+      - name: Unchanged re-run
+        traefik_version: v3.7.19
+        token: test-cloudflare-token-1 # molecule-test-only: fake value, not a real credential
+        email: test@test.local
+        expected_starts: 0
+      # Only traefik.env changes; `up` must notice it.
+      - name: Token rotation
+        traefik_version: v3.7.19
+        token: test-cloudflare-token-2 # molecule-test-only: fake value, not a real credential
+        email: test@test.local
+        expected_starts: 1
+      # Changes the compose file and traefik.yml together: `up` recreates and
+      # the handler must not restart on top of it.
+      - name: Email change
+        traefik_version: v3.7.19
+        token: test-cloudflare-token-2 # molecule-test-only: fake value, not a real credential
+        email: test2@test.local
+        expected_starts: 1
+      # Only traefik.yml changes (drifted on disk): `up` has nothing to do, so
+      # the handler restarts Traefik to pick up the new bind-mounted file.
+      - name: traefik.yml drift
+        traefik_version: v3.7.19
+        token: test-cloudflare-token-2 # molecule-test-only: fake value, not a real credential
+        email: test2@test.local
+        drift_static_config: true
+        expected_starts: 1
+  tasks:
+    - name: Run each upgrade round
+      ansible.builtin.include_tasks: tasks/round.yml
+      loop: "{{ traefik_upgrade_rounds }}"
+      loop_control:
+        loop_var: traefik_upgrade_round
+        label: "{{ traefik_upgrade_round.name }}"

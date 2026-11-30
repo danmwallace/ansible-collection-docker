@@ -18,7 +18,7 @@ argument_specs:
         type: str
         required: true
       traefik_cloudflare_api_token:
-        description: Cloudflare API token with Zone.DNS edit rights, used for the DNS-01 challenge. Supply from vault.
+        description: Cloudflare API token with Zone.DNS edit rights, used for the DNS-01 challenge. Supply from vault. Rendered only into /opt/docker/traefik/traefik.env (root, 0600).
         type: str
         required: true
       traefik_cloudflare_email:
@@ -56,6 +56,7 @@ argument_specs:
         description:
           - Extra environment variables for the Traefik container, as a NAME/value dict, rendered in sorted order.
           - Values are rendered verbatim in compose list syntax; do not quote them. Example LEGO_DISABLE_CNAME_SUPPORT=true for the lego Cloudflare provider.
+          - Rendered into docker-compose.yml, which --diff shows; never put secrets here.
         type: dict
         required: false
         default: {}

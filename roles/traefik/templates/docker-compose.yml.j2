@@ -15,9 +15,12 @@ services:
 {% if traefik_dashboard_local_port %}
         - "127.0.0.1:8081:8081"  # Dashboard
 {% endif %}
+      # CF_DNS_API_TOKEN comes from traefik.env (root, 0600), so this file
+      # holds no secret and is safe to show in --diff output.
+      env_file:
+        - ./traefik.env
       environment:
         - CF_API_EMAIL={{ traefik_cloudflare_email }}
-        - CF_DNS_API_TOKEN={{ traefik_cloudflare_api_token }}
 {% for key, value in traefik_extra_env | dictsort %}
         - {{ key }}={{ value }}
 {% endfor %}

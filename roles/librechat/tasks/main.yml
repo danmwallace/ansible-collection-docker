@@ -93,6 +93,8 @@
     mode: "0600"
   become: false
   notify: Restart librechat
+  # Renders a secret; --diff would print it as diff context (#80).
+  diff: false
   tags:
     - librechat-config
 
@@ -105,6 +107,8 @@
     mode: "0600"
   become: false
   notify: Restart librechat
+  # Renders a secret; --diff would print it as diff context (#80).
+  diff: false
   tags:
     - librechat-config
 
@@ -117,6 +121,8 @@
     mode: "0600"
   become: false
   notify: Restart librechat
+  # Renders a secret; --diff would print it as diff context (#80).
+  diff: false
   tags:
     - librechat-config
 

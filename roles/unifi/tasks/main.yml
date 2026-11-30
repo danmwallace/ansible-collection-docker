@@ -19,6 +19,8 @@
     mode: "0600"
   become: true
   notify: Restart unifi compose project
+  # Renders a secret; --diff would print it as diff context (#80).
+  diff: false
 
 - name: Install MongoDB initialization script
   ansible.builtin.copy:

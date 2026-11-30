@@ -1,6 +1,11 @@
 ---
 # handlers file for traefik
 
+# Only traefik.yml and dynamic_conf.yml notify this. They are single-file bind
+# mounts, and the template module replaces the file, so the running container
+# keeps the old inode until it restarts. Skipped when `up` in tasks/main.yml
+# already recreated the container this run: restarting it again would start
+# Traefik twice for one change, as the arcane handler did (#77).
 - name: Restart traefik compose project
   community.docker.docker_compose_v2:
     project_src: /opt/docker/traefik
@@ -8,4 +13,6 @@
       - docker-compose.yml
     state: restarted
   become: true
-  when: traefik_deploy | bool
+  when:
+    - traefik_deploy | bool
+    - traefik_compose_up | default({}) is not changed
