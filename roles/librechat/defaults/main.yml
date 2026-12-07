@@ -25,9 +25,9 @@
 # ###########################################################################
 
 librechat_api_image: ghcr.io/librechat-ai/librechat-api:v0.8.9
-librechat_meilisearch_image: getmeili/meilisearch:v1.57.0
+librechat_meilisearch_image: getmeili/meilisearch:v1.60.0
 librechat_vectordb_image: pgvector/pgvector:0.8.7-pg16-bookworm
-librechat_ragapi_image: ghcr.io/danny-avila/librechat-rag-api-dev-lite:v0.9.0
+librechat_ragapi_image: ghcr.io/danny-avila/librechat-rag-api-dev-lite:v0.9.1
 
 librechat_vectordb_postgres_db: librechat
 librechat_vectordb_postgres_user: librechat
