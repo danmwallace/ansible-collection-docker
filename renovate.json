@@ -78,6 +78,34 @@
       "groupName": "molecule test images",
       "additionalBranchPrefix": "",
       "commitMessageSuffix": ""
+    },
+    {
+      "description": "Postgres-family majors (postgres, pgvector, postgis) never open a PR on their own: an existing data dir will not start on a new major without pg_dump/restore or pg_upgrade. They wait under 'Pending Approval' on the Dependency Dashboard until ticked; minor/patch keep flowing through the per-role group",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "/(^|/)postgres(ql)?$/",
+        "/(^|/)pgvector$/",
+        "/(^|/)postgis$/"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "UniFi Network Application documents MongoDB support up to 8.0 (since Network 9.0), so the unifi role's mongo stays on the 8.0 line: 8.1+ minor releases and 9.x are outside UniFi's supported range, and mongo needs a stepwise featureCompatibilityVersion upgrade anyway. Lift this deliberately once Ubiquiti documents a newer line",
+      "matchFileNames": [
+        "roles/unifi/**"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "/(^|/)mongo$/"
+      ],
+      "allowedVersions": "/^8\\.0\\./"
     }
   ]
 }
