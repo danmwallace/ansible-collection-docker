@@ -3,7 +3,7 @@
 # defaults file for traefik
 
 # renovate: datasource=docker depName=traefik
-traefik_version: v3.7.19
+traefik_version: v3.8.1
 
 # Bind address for the HTTPS ingress port (443). Explicitly set to 0.0.0.0
 # to document that all-interfaces binding is intentional for a public reverse
