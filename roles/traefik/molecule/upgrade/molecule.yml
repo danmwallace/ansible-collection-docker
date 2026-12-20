@@ -1,8 +1,9 @@
 ---
 # Runs Traefik for real (Docker inside the instance) to prove that moving the
 # Cloudflare token into traefik.env (#80), a version bump, or a config change
-# starts Traefik at most once (#77). The default scenario only checks the
-# rendered files.
+# starts Traefik at most once (#77), and that Traefik discovers its Docker
+# router through the read-only socket proxy (#99). The default scenario only
+# checks the rendered files.
 #
 # Keep this run out of the owner's ~/.ansible; see .config/molecule/collections.yml.
 prerun: false

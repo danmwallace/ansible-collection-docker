@@ -22,7 +22,9 @@ entryPoints:
 
 providers:
   docker:
-    endpoint: "unix:///var/run/docker.sock"
+    # Read-only, filtered API from the traefik-socket-proxy service in
+    # docker-compose.yml; Traefik never mounts the engine socket (#99).
+    endpoint: "tcp://traefik-socket-proxy:2375"
     exposedByDefault: false
     network: proxy_network
 
