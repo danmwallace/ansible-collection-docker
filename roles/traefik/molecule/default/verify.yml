@@ -64,6 +64,32 @@
           - "'--entrypoints.dash.address=:8081' in rendered"
           - "'traefik.http.routers.traefik.service=api@internal' in rendered"
 
+    # Parsed, not grepped: the socket must be on the proxy and nowhere else (#99).
+    - name: Assert only the read-only socket proxy mounts the engine socket
+      vars:
+        compose: "{{ traefik_compose.content | b64decode | from_yaml }}"
+        proxy: "{{ compose.services['traefik-socket-proxy'] }}"
+        traefik: "{{ compose.services.traefik }}"
+        allowed: [CONTAINERS=1, EVENTS=1, PING=1, VERSION=1]
+      ansible.builtin.assert:
+        that:
+          - compose.services | length == 2
+          - traefik.volumes | select('search', 'docker.sock') | list == []
+          - proxy.volumes == ['/var/run/docker.sock:/var/run/docker.sock:ro,z']
+          - proxy.image == 'ghcr.io/tecnativa/docker-socket-proxy:' ~ traefik_socket_proxy_version
+          - "'ports' not in proxy"
+          - proxy.networks == ['traefik_socket_net']
+          - "'traefik_socket_net' in traefik.networks"
+          - "'traefik-socket-proxy' in traefik.depends_on"
+          - compose.networks.traefik_socket_net.internal
+          # Every section the proxy knows is listed; only the four reads are on.
+          - proxy.environment | select('search', '=1$') | sort == allowed
+          - "'POST=0' in proxy.environment"
+          - "'NETWORKS=0' in proxy.environment"
+          - "'EXEC=0' in proxy.environment"
+          - "'INFO=0' in proxy.environment"
+        fail_msg: "{{ compose | to_nice_yaml }}"
+
     - name: Stat traefik.env
       ansible.builtin.stat:
         path: /opt/docker/traefik/traefik.env
@@ -104,6 +130,8 @@
           # loses every certificate when the container is recreated.
           - "'storage: /letsencrypt/acme.json' in rendered"
           - "'storage: acme.json' not in rendered"
+          - "'endpoint: \"tcp://traefik-socket-proxy:2375\"' in rendered"
+          - "'docker.sock' not in rendered"
 
     - name: Render docker-compose.yml with no bind address and no local dashboard port
       ansible.builtin.set_fact:

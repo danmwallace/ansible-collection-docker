@@ -6,6 +6,7 @@ argument_specs:
       - Renders Traefik's docker-compose.yml plus static (traefik.yml) and dynamic (dynamic_conf.yml) configuration into /opt/docker/traefik, creates the
         external proxy_network Docker network, touches acme.json with 0600 permissions, and brings the stack up with docker_compose_v2.
       - Configures the cloudflare ACME resolver for DNS-01 wildcard certs; the Traefik dashboard is exposed via a Traefik router on the supplied hostname.
+      - Runs a read-only docker-socket-proxy next to Traefik; Traefik's Docker provider reads the engine API through it and never mounts the socket.
     author:
       - Dan Wallace
     options:
@@ -60,3 +61,10 @@ argument_specs:
         type: dict
         required: false
         default: {}
+      traefik_socket_proxy_version:
+        description:
+          - Tag and digest after ghcr.io/tecnativa/docker-socket-proxy for the read-only proxy (POST=0) that Traefik's Docker provider talks to.
+          - The proxy is the only container that mounts /var/run/docker.sock; Traefik reaches it over an internal network on tcp://traefik-socket-proxy:2375.
+        type: str
+        required: false
+        default: "3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78"

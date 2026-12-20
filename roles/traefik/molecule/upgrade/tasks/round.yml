@@ -36,6 +36,22 @@
   retries: 30
   delay: 2
 
+# The traefik router comes only from the container's own labels, so seeing it
+# proves the Docker provider reads the engine through the socket proxy (#99).
+- name: "Wait up to 60s for the Docker provider's router ({{ traefik_upgrade_round.name }})"
+  ansible.builtin.uri:
+    url: https://127.0.0.1/api/http/routers
+    headers:
+      Host: traefik.test.local
+    validate_certs: false
+    return_content: true
+  register: traefik_upgrade_routers
+  until: >-
+    traefik_upgrade_routers.status | default(0) == 200
+    and 'traefik@docker' in (traefik_upgrade_routers.json | default([]) | map(attribute='name'))
+  retries: 30
+  delay: 2
+
 - name: "Record when the round ends ({{ traefik_upgrade_round.name }})"
   ansible.builtin.command: date +%s.%N
   register: traefik_upgrade_t1
@@ -54,6 +70,12 @@
       - --format={{ '{{' }}.Actor.Attributes.name{{ '}}' }} {{ '{{' }}.TimeNano{{ '}}' }}
   register: traefik_upgrade_events
   changed_when: false
+
+# The container filter matches name substrings, so it also lists
+# traefik-socket-proxy; keep only Traefik itself.
+- name: "Keep only Traefik's own starts ({{ traefik_upgrade_round.name }})"
+  ansible.builtin.set_fact:
+    traefik_upgrade_starts: "{{ traefik_upgrade_events.stdout_lines | select('match', '^traefik ') | list }}"
 
 - name: "Read the running container's image and environment ({{ traefik_upgrade_round.name }})"
   ansible.builtin.command:
@@ -82,11 +104,11 @@
     traefik_upgrade_config: "{{ traefik_upgrade_inspect.stdout | from_json }}"
   ansible.builtin.assert:
     that:
-      - traefik_upgrade_events.stdout_lines | length == traefik_upgrade_round.expected_starts
+      - traefik_upgrade_starts | length == traefik_upgrade_round.expected_starts
       - traefik_upgrade_config.Image == 'traefik:' ~ traefik_upgrade_round.traefik_version
       - ('CF_DNS_API_TOKEN=' ~ traefik_upgrade_round.token) in traefik_upgrade_config.Env
       - ('CF_API_EMAIL=' ~ traefik_upgrade_round.email) in traefik_upgrade_config.Env
       - traefik_upgrade_round.token not in (traefik_upgrade_compose.content | b64decode)
     fail_msg: >-
-      traefik started {{ traefik_upgrade_events.stdout_lines | length }} time(s), expected
+      traefik started {{ traefik_upgrade_starts | length }} time(s), expected
       {{ traefik_upgrade_round.expected_starts }}; image {{ traefik_upgrade_config.Image }}.

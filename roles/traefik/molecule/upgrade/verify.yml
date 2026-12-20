@@ -8,14 +8,15 @@
   gather_facts: false
   vars:
     traefik_upgrade_rounds:
-      # The 2.0.2 compose file set the token inline; this one reads it from
-      # traefik.env. The resolved environment is identical and compose hashes
-      # the resolved service config, so the container is left alone.
-      - name: Token moves into traefik.env
+      # The 2.0.2 compose file set the token inline and mounted the engine
+      # socket into Traefik. Moving the token alone would leave the container
+      # alone (identical resolved environment), but dropping the socket mount
+      # and joining traefik_socket_net recreates it once (#99).
+      - name: Token moves into traefik.env and the socket proxy fronts Docker
         traefik_version: v3.7.18
         token: test-cloudflare-token-1 # molecule-test-only: fake value, not a real credential
         email: test@test.local
-        expected_starts: 0
+        expected_starts: 1
       - name: Version bump
         traefik_version: v3.7.19
         token: test-cloudflare-token-1 # molecule-test-only: fake value, not a real credential
@@ -54,3 +55,41 @@
       loop_control:
         loop_var: traefik_upgrade_round
         label: "{{ traefik_upgrade_round.name }}"
+
+    # Traefik's side of #99: no socket, and the proxy only answers reads.
+    - name: Read Traefik's mounts
+      ansible.builtin.command:
+        argv: [docker, inspect, --format, '{{ "{{" }}json .Mounts{{ "}}" }}', traefik]
+      register: traefik_upgrade_mounts
+      changed_when: false
+
+    - name: Assert Traefik does not mount the engine socket
+      ansible.builtin.assert:
+        that:
+          - traefik_upgrade_mounts.stdout | from_json | map(attribute='Source') | select('search', 'docker.sock') | list == []
+
+    - name: Ask the proxy from inside Traefik
+      ansible.builtin.command:
+        argv: "{{ ['docker', 'exec', 'traefik', 'wget', '-q', '-O', '/dev/null'] + item.args + ['http://traefik-socket-proxy:2375' ~ item.path] }}"
+      loop:
+        - {path: /containers/json, args: [], allowed: true}
+        - {path: /info, args: [], allowed: false}
+        - {path: /images/json, args: [], allowed: false}
+        - {path: /networks, args: [], allowed: false}
+        - {path: /containers/create, args: [--post-data=], allowed: false}
+        - {path: /containers/traefik/exec, args: [--post-data=], allowed: false}
+      loop_control:
+        label: "{{ item.path }}"
+      register: traefik_upgrade_probe
+      changed_when: false
+      failed_when: false
+
+    - name: Assert the proxy answers the provider's reads and refuses the rest
+      ansible.builtin.assert:
+        that:
+          - (item.rc == 0) == item.item.allowed
+          - item.item.allowed or '403' in item.stderr
+        fail_msg: "{{ item.item.path }}: rc={{ item.rc }} {{ item.stderr }}"
+      loop: "{{ traefik_upgrade_probe.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"

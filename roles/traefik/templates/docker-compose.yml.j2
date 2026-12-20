@@ -1,4 +1,47 @@
 services:
+    # The only container that mounts the engine socket (#99). It answers GET/HEAD
+    # for the API sections Traefik's Docker provider calls in v3 (_ping, version,
+    # events, containers) and refuses writes and every other section with 403,
+    # so a compromised Traefik cannot create, exec into or modify containers.
+    traefik-socket-proxy:
+      image: ghcr.io/tecnativa/docker-socket-proxy:{{ traefik_socket_proxy_version }}
+      container_name: traefik-socket-proxy
+      restart: unless-stopped
+      volumes:
+        # :z relabels the socket for SELinux hosts; a no-op elsewhere.
+        - "/var/run/docker.sock:/var/run/docker.sock:ro,z"
+      environment:
+        - CONTAINERS=1
+        - EVENTS=1
+        - PING=1
+        - VERSION=1
+        # NetworkList, ServiceList and TaskList are swarm-provider calls only.
+        - NETWORKS=0
+        - SERVICES=0
+        - TASKS=0
+        - POST=0
+        - ALLOW_RESTARTS=0
+        - ALLOW_START=0
+        - ALLOW_STOP=0
+        - AUTH=0
+        - BUILD=0
+        - COMMIT=0
+        - CONFIGS=0
+        - DISTRIBUTION=0
+        - EXEC=0
+        - IMAGES=0
+        - INFO=0
+        - NODES=0
+        - PLUGINS=0
+        - SECRETS=0
+        - SESSION=0
+        - SWARM=0
+        - SYSTEM=0
+        - VOLUMES=0
+      # No ports: reachable only from Traefik on the internal network below.
+      networks:
+        - traefik_socket_net
+
     traefik:
       image: traefik:{{ traefik_version }}
 {% if traefik_dashboard_local_port %}
@@ -28,9 +71,11 @@ services:
         - "./traefik.yml:/etc/traefik/traefik.yml:ro,z"
         - "./dynamic_conf.yml:/etc/traefik/dynamic_conf.yml:ro,z"
         - "./letsencrypt:/letsencrypt:z"
-        - "/var/run/docker.sock:/var/run/docker.sock:ro,z"
+      depends_on:
+        - traefik-socket-proxy
       networks:
         - proxy_network
+        - traefik_socket_net
       labels:
         - "traefik.enable=true"
         - "traefik.docker.network=proxy_network"
@@ -45,3 +90,8 @@ networks:
   proxy_network:
     external: true
     name: proxy_network
+  # internal: no route off the host and no published ports. Only Traefik and
+  # its socket proxy attach, so other proxied apps cannot reach the proxy.
+  traefik_socket_net:
+    driver: bridge
+    internal: true
