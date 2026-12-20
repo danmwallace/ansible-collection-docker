@@ -7,6 +7,22 @@ and this collection adheres to [Semantic Versioning](https://semver.org/spec/v2.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-20
+
+### Security
+
+- `traefik`: Traefik no longer mounts `/var/run/docker.sock` (#99). `:ro` on a bind-mounted socket does not restrict the Docker API, so a compromise of the HTTPS ingress meant root on the host. A new `traefik-socket-proxy` service (`ghcr.io/tecnativa/docker-socket-proxy`, same digest pin as `arcane_socket_proxy_version`) holds the socket and allows only `CONTAINERS`, `EVENTS`, `PING` and `VERSION` reads, with `POST=0` and every other section off. Traefik's Docker provider reads it at `tcp://traefik-socket-proxy:2375` over the internal-only `traefik_socket_net` network, which publishes no host port. **The first run after upgrading recreates Traefik once** (a few seconds of HTTPS downtime); see the role README for the checks that Traefik still discovers its routers. A compromised Traefik can still read container metadata, environment, logs and files through `CONTAINERS=1`, but can no longer create, exec into or change containers.
+
+### Added
+
+- `traefik`: `traefik_socket_proxy_version` (default `3.4@sha256:c515059c…`), the socket-proxy image tag and digest, tracked by Renovate.
+- `traefik`: the `upgrade` molecule scenario checks in every round that Traefik discovers its `@docker` router through the proxy, and that the proxy returns 403 for `/info`, `/images`, `/networks`, container create and exec. The default scenario asserts that only the proxy mounts the socket.
+
+### Changed
+
+- Default image bumps: `traefik` v3.7.19 → v3.8.2; `arcane` v3.1.1 → v3.4.1, `arcane-postgres` 17.11 → 17.12, and the arcane socket proxy to a new `3.4` digest; `grafana` 13.3.1 → 13.3.2; `n8n` 2.48.6 → 2.50.14; `semaphore` v2.20.23 → v2.20.24; `librechat` Meilisearch v1.57.0 → v1.60.1 and RAG API v0.9.0 → v0.9.2; `unifi` MongoDB 8.0.38 → 8.0.40.
+- Renovate: Postgres-family major updates wait for approval on the Dependency Dashboard, and the `unifi` MongoDB stays on the 8.0 line that UniFi supports.
+
 ## [2.0.3] - 2026-11-30
 
 ### Security
