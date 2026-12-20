@@ -27,7 +27,10 @@
         arcane_postgres_version: 17.11-alpine
         arcane_socket_proxy_version: "3.4"
         expected_starts: {arcane-postgres: 1, arcane-socket-proxy: 1, arcane: 1}
-    arcane_upgrade_default_socket_proxy: "3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab"
+    # Converge leaves the proxy at the role default; read it so Renovate's
+    # digest bumps don't turn the "unchanged" rounds into recreates.
+    arcane_upgrade_default_socket_proxy: >-
+      {{ (lookup('ansible.builtin.file', playbook_dir ~ '/../../defaults/main.yml') | from_yaml).arcane_socket_proxy_version }}
   tasks:
     - name: Run each upgrade round
       ansible.builtin.include_tasks: tasks/round.yml

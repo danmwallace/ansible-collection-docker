@@ -21,7 +21,7 @@ The Traefik dashboard is exposed through Traefik itself (router `traefik` → se
 | `traefik_hostname` | str | yes | — | Public hostname Traefik routes to its own dashboard (api@internal). |
 | `traefik_cloudflare_api_token` | str | yes | — | Cloudflare API token with Zone:DNS edit rights, used for DNS-01. **Supply from vault.** Rendered only into `traefik.env` (root, 0600). |
 | `traefik_cloudflare_email` | str | yes | — | Email Let's Encrypt associates with issued certificates and Cloudflare's `CF_API_EMAIL`. |
-| `traefik_version` | str | no | `v3.7.19` | Image tag for the `traefik` image. |
+| `traefik_version` | str | no | `v3.8.2` | Image tag for the `traefik` image. |
 | `traefik_https_bind_address` | str | no | `0.0.0.0` | Address 443 is published on. An empty string publishes without an address: Docker's default of every IPv4 and IPv6 interface. |
 | `traefik_dashboard_local_port` | bool | no | `true` | Publish the `:8081` dashboard entrypoint on `127.0.0.1:8081`. `false` drops the port and the matching command-line flags. |
 | `traefik_dashboard_via_hostname` | bool | no | `true` | Attach the router for `traefik_hostname` to the dashboard (`api@internal`). The role adds no auth or IP allowlist middleware, so set `false` wherever that hostname is reachable by anyone who should not see the dashboard. |
