@@ -2,6 +2,10 @@
 - name: Verify
   hosts: molecule
   gather_facts: false
+  vars:
+    # Not include_vars: that would outrank the arcane_version the refusal test
+    # below passes to include_role. Read the defaults so Renovate bumps keep passing.
+    arcane_verify_defaults: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../defaults/main.yml') | from_yaml }}"
   tasks:
     - name: Stat the rendered docker-compose file
       ansible.builtin.stat:
@@ -25,10 +29,11 @@
       ansible.builtin.assert:
         that:
           - "'arcane.test.local' in rendered"
-          - "'ghcr.io/getarcaneapp/manager:v3.1.1' in rendered"
+          - "('ghcr.io/getarcaneapp/manager:' ~ arcane_verify_defaults.arcane_version) in rendered"
           - "'getarcaneapp/arcane:' not in rendered"
           # 3.4 tag plus the multi-arch index digest (#47).
-          - "'ghcr.io/tecnativa/docker-socket-proxy:3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab' in rendered"
+          - "('ghcr.io/tecnativa/docker-socket-proxy:' ~ arcane_verify_defaults.arcane_socket_proxy_version) in rendered"
+          - "'@sha256:' in arcane_verify_defaults.arcane_socket_proxy_version"
           - "'traefik.http.routers.arcane.rule=Host(`arcane.test.local`)' in rendered"
           - "'POSTGRES_PASSWORD=test-postgres-password' in rendered"
 
@@ -40,7 +45,7 @@
           # Traefik reaches Arcane over proxy_network and Arcane reaches Postgres over
           # arcane_network, so no port belongs on the host (#54, #61).
           - "'ports:' not in rendered"
-          - "'postgres:17.11-alpine' in rendered"
+          - "('postgres:' ~ arcane_verify_defaults.arcane_postgres_version) in rendered"
           - "'postgres:17-alpine' not in rendered"
           # In compose list syntax the quotes would become part of the value.
           - "'ARCANE_APP_URL=https://arcane.test.local' in rendered"

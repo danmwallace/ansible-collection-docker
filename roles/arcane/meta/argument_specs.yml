@@ -34,7 +34,7 @@ argument_specs:
           - Either a tag, or a tag plus its digest (tag@sha256:...). The default pins the floating 3.4 tag to its multi-arch index digest.
         type: str
         required: false
-        default: "3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab"
+        default: "3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78"
       arcane_encryption_key:
         description:
           - Encryption key used by Arcane (ARCANE_ENCRYPTION_KEY), supplied from vault.
