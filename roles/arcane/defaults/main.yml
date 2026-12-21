@@ -5,7 +5,7 @@
 # 3.x only: the template uses the 3.x image name and ARCANE_ env names. Upgrading
 # from 2.x goes through v2.17.3 first; see the README.
 # renovate: datasource=docker depName=ghcr.io/getarcaneapp/manager
-arcane_version: v3.4.1
+arcane_version: v3.4.2
 # Tecnativa now publishes only floating tags (lts, latest, 3.4) rebuilt weekly, so the
 # tag is pinned to the multi-arch index digest; Renovate bumps the digest.
 # renovate: datasource=docker depName=ghcr.io/tecnativa/docker-socket-proxy
