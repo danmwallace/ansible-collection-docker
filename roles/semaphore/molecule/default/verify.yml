@@ -24,8 +24,19 @@
         rendered: "{{ semaphore_compose_contents.content | b64decode }}"
       ansible.builtin.assert:
         that:
-          - "'semaphoreui/semaphore:v2.20.23' in rendered"
+          - "'semaphoreui/semaphore:v2.20.24' in rendered"
           - "'postgres:17.12-alpine' in rendered"
           - "'SEMAPHORE_DB_PASS: test-postgres-pw' in rendered"
           - "'SEMAPHORE_ADMIN_PASSWORD: test-admin-pw' in rendered"
           - "'traefik.http.routers.semaphore.rule=Host(`semaphore.test.local`)' in rendered"
+
+    - name: Assert postgres volume is mounted at PGDATA, not its parent
+      vars:
+        rendered: "{{ semaphore_compose_contents.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - "'semaphore_postgres:/var/lib/postgresql/data' in rendered"
+        fail_msg: >-
+          semaphore_postgres must mount at /var/lib/postgresql/data (PGDATA). Mounting the parent
+          leaves the image's VOLUME /var/lib/postgresql/data as an anonymous volume, so the database
+          never lands in the named volume.
