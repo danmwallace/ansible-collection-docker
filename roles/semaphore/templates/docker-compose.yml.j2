@@ -5,8 +5,15 @@ services:
       POSTGRES_USER: {{ semaphore_postgres_user }}
       POSTGRES_PASSWORD: {{ semaphore_postgres_password }}
       POSTGRES_DB: {{ semaphore_postgres_db }}
+    # Mount PGDATA itself, not its parent. With /var/lib/postgresql mounted, the
+    # image's VOLUME /var/lib/postgresql/data becomes an anonymous volume, so the
+    # database never reaches semaphore_postgres and a recreate or `down -v` can
+    # discard it (this lost the Podman Semaphore database once).
+    # This path is right for the postgres 17.x image. Postgres 18+ images move
+    # PGDATA to /var/lib/postgresql/18/docker and declare VOLUME
+    # /var/lib/postgresql, so a major bump must revisit this mount.
     volumes:
-      - semaphore_postgres:/var/lib/postgresql
+      - semaphore_postgres:/var/lib/postgresql/data
     networks:
       - semaphore_network
   semaphore:
