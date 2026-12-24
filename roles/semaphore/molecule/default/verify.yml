@@ -2,6 +2,13 @@
 - name: Verify
   hosts: molecule
   gather_facts: false
+  vars:
+    # Read the role defaults (not include_vars) so a Renovate bump to a pin keeps verify passing.
+    semaphore_verify_defaults: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../defaults/main.yml') | from_yaml }}"
+    # The postgres tag is a literal in the template (Renovate bumps it there), so read it from the source.
+    semaphore_verify_postgres_image: >-
+      {{ lookup('ansible.builtin.file', playbook_dir ~ '/../../templates/docker-compose.yml.j2')
+      | regex_search('image: postgres:\S+') }}
   tasks:
     - name: Stat the rendered docker-compose file
       ansible.builtin.stat:
@@ -24,8 +31,9 @@
         rendered: "{{ semaphore_compose_contents.content | b64decode }}"
       ansible.builtin.assert:
         that:
-          - "'semaphoreui/semaphore:v2.20.24' in rendered"
-          - "'postgres:17.12-alpine' in rendered"
+          - "('semaphoreui/semaphore:' ~ semaphore_verify_defaults.semaphore_version) in rendered"
+          - "semaphore_verify_postgres_image is search('^image: postgres:[0-9]')"
+          - "semaphore_verify_postgres_image in rendered"
           - "'SEMAPHORE_DB_PASS: test-postgres-pw' in rendered"
           - "'SEMAPHORE_ADMIN_PASSWORD: test-admin-pw' in rendered"
           - "'traefik.http.routers.semaphore.rule=Host(`semaphore.test.local`)' in rendered"
