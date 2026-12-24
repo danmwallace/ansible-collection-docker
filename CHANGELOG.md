@@ -7,6 +7,8 @@ and this collection adheres to [Semantic Versioning](https://semver.org/spec/v2.
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-24
+
 ### Fixed
 
 - `semaphore`: the `semaphore_postgres` volume now mounts at `PGDATA` (`/var/lib/postgresql/data`) instead of its parent `/var/lib/postgresql`, as the `arcane`, `n8n` and `librechat` roles already do. With the parent mounted, the image's `VOLUME /var/lib/postgresql/data` became an anonymous volume, so the database never reached `semaphore_postgres` and a container recreate or `docker compose down -v` could discard it. This is the same bug `danmwallace.podman` 0.6.4 fixed, which lost a Semaphore database there. The path is correct for the pinned postgres 17.x image; postgres 18+ moves `PGDATA` to `/var/lib/postgresql/18/docker`, so a major bump must revisit the mount. The default molecule scenario asserts the mount, and its stale `semaphoreui/semaphore:v2.20.23` pin now matches the v2.20.24 default.
