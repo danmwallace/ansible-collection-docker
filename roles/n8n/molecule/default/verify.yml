@@ -2,6 +2,9 @@
 - name: Verify
   hosts: molecule
   gather_facts: false
+  vars:
+    # Read the role defaults (not include_vars) so a Renovate bump to a pin keeps verify passing.
+    n8n_verify_defaults: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../defaults/main.yml') | from_yaml }}"
   tasks:
     - name: Stat the data and volume directories
       ansible.builtin.stat:
@@ -52,4 +55,4 @@
           - "'DB_POSTGRESDB_PASSWORD=test-postgres-password' in rendered"
           - "'traefik.http.routers.n8n.rule=Host(`n8n.test.local`)' in rendered"
           # The image comes from n8n_version only; the template has no fallback pin (#60).
-          - "'image: n8nio/n8n:2.48.6' in rendered"
+          - "('image: n8nio/n8n:' ~ n8n_verify_defaults.n8n_version) in rendered"

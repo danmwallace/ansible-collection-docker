@@ -2,6 +2,9 @@
 - name: Verify
   hosts: molecule
   gather_facts: false
+  vars:
+    # Read the role defaults (not include_vars) so a Renovate bump to a pin keeps verify passing.
+    unifi_verify_defaults: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../defaults/main.yml') | from_yaml }}"
   tasks:
     - name: Stat the project and bind-mount directories
       ansible.builtin.stat:
@@ -53,8 +56,8 @@
         rendered: "{{ unifi_compose_contents.content | b64decode }}"
       ansible.builtin.assert:
         that:
-          - "'lscr.io/linuxserver/unifi-network-application:10.6.109' in rendered"
-          - "'docker.io/mongo:8.0.38' in rendered"
+          - "('lscr.io/linuxserver/unifi-network-application:' ~ unifi_verify_defaults.unifi_version) in rendered"
+          - "('docker.io/mongo:' ~ unifi_verify_defaults.unifi_mongo_version) in rendered"
           - "'MONGO_PASS=test-mongo-pw' in rendered"
           - "'MONGO_INITDB_ROOT_PASSWORD=test-root-pw' in rendered"
           - "'MONGO_PORT=27017' in rendered"
