@@ -84,6 +84,12 @@ services:
         - "traefik.http.routers.traefik.tls.certresolver=cloudflare"
 {% if traefik_dashboard_via_hostname %}
         - "traefik.http.routers.traefik.service=api@internal"
+{# Defined in dynamic_conf.yml. The allowlist runs first, so other addresses never see the login. #}
+{% set dashboard_middlewares = (['dashboard-ip-allowlist@file'] if traefik_dashboard_ip_allowlist else [])
+     + (['dashboard-basic-auth@file'] if traefik_dashboard_basic_auth_users else []) %}
+{% if dashboard_middlewares %}
+        - "traefik.http.routers.traefik.middlewares={{ dashboard_middlewares | join(',') }}"
+{% endif %}
 {% endif %}
 
 networks:

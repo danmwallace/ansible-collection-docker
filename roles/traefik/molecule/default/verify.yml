@@ -62,7 +62,9 @@
           - "'0.0.0.0:443:443' in rendered"
           - "'127.0.0.1:8081:8081' in rendered"
           - "'--entrypoints.dash.address=:8081' in rendered"
-          - "'traefik.http.routers.traefik.service=api@internal' in rendered"
+          # The converge sets no dashboard variable: off by default (#115).
+          - "'api@internal' not in rendered"
+          - "'routers.traefik.middlewares' not in rendered"
 
     # Parsed, not grepped: the socket must be on the proxy and nowhere else (#99).
     - name: Assert only the read-only socket proxy mounts the engine socket
@@ -132,6 +134,55 @@
           - "'storage: acme.json' not in rendered"
           - "'endpoint: \"tcp://traefik-socket-proxy:2375\"' in rendered"
           - "'docker.sock' not in rendered"
+
+    - name: Read rendered dynamic_conf.yml
+      ansible.builtin.slurp:
+        src: /opt/docker/traefik/dynamic_conf.yml
+      register: traefik_dynamic
+
+    - name: Assert dynamic_conf.yml defines no dashboard middleware by default
+      vars:
+        middlewares: "{{ (traefik_dynamic.content | b64decode | from_yaml).http.middlewares }}"
+      ansible.builtin.assert:
+        that:
+          - middlewares.keys() | sort == ['compression', 'rate-limit', 'secure-headers']
+
+    # Every combination of the two lists: a list that is set must be defined in
+    # dynamic_conf.yml and attached to the router, allowlist first.
+    - name: Assert the dashboard route carries exactly the middlewares asked for
+      vars:
+        template_dir: "{{ playbook_dir }}/../../templates"
+        overrides:
+          traefik_dashboard_via_hostname: true
+          traefik_dashboard_basic_auth_users: "{{ item.users }}"
+          traefik_dashboard_ip_allowlist: "{{ item.ranges }}"
+          traefik_hostname: traefik.test.local
+          traefik_cloudflare_email: test@test.local
+        compose: "{{ lookup('ansible.builtin.template', template_dir ~ '/docker-compose.yml.j2', template_vars=overrides) | from_yaml }}"
+        dynamic: "{{ lookup('ansible.builtin.template', template_dir ~ '/dynamic_conf.yml.j2', template_vars=overrides) | from_yaml }}"
+        labels: "{{ compose.services.traefik.labels }}"
+        middlewares: "{{ dynamic.http.middlewares }}"
+        attached: "{{ labels | select('match', 'traefik.http.routers.traefik.middlewares=') | list }}"
+      ansible.builtin.assert:
+        that:
+          - "'traefik.http.routers.traefik.service=api@internal' in labels"
+          - attached == item.attached
+          - (middlewares['dashboard-basic-auth'] | default({})).get('basicAuth', {}).get('users', []) == item.users
+          - (middlewares['dashboard-ip-allowlist'] | default({})).get('ipAllowList', {}).get('sourceRange', []) == item.ranges
+        fail_msg: "{{ labels }} {{ middlewares }}"
+      loop:
+        - {users: [], ranges: [], attached: []}
+        - users: ['admin:$2y$05$abc/def.ghi'] # molecule-test-only: not a real hash
+          ranges: []
+          attached: ['traefik.http.routers.traefik.middlewares=dashboard-basic-auth@file']
+        - users: []
+          ranges: [192.168.70.0/24, 10.0.0.5]
+          attached: ['traefik.http.routers.traefik.middlewares=dashboard-ip-allowlist@file']
+        - users: ['admin:$2y$05$abc/def.ghi'] # molecule-test-only: not a real hash
+          ranges: [192.168.70.0/24]
+          attached: ['traefik.http.routers.traefik.middlewares=dashboard-ip-allowlist@file,dashboard-basic-auth@file']
+      loop_control:
+        label: "{{ item.attached }}"
 
     - name: Render docker-compose.yml with no bind address and no local dashboard port
       ansible.builtin.set_fact:

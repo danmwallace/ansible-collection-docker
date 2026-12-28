@@ -4,7 +4,7 @@ Deploys [Traefik](https://traefik.io/) as a Docker Compose stack under `/opt/doc
 
 Traefik does not mount the engine socket. A `traefik-socket-proxy` container ([tecnativa/docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy)) is the only one that does, and Traefik's Docker provider reads the API through it at `tcp://traefik-socket-proxy:2375` over an internal-only network. The proxy refuses every write (`POST=0`) and every endpoint the provider does not read.
 
-The Traefik dashboard is exposed through Traefik itself (router `traefik` → service `api@internal`) on the configured hostname over the standard `websecure` (443) entrypoint (`traefik_dashboard_via_hostname`; no auth middleware is added), plus, by default, a plain `:8081` dashboard entrypoint published on `127.0.0.1:8081` (`traefik_dashboard_local_port`).
+The Traefik dashboard is not routed by default. `traefik_dashboard_via_hostname: true` serves it on the configured hostname over the `websecure` (443) entrypoint (router `traefik` → service `api@internal`), optionally behind basic auth and an IP allowlist. See [Dashboard](#dashboard).
 
 ## Requirements
 
@@ -18,16 +18,18 @@ The Traefik dashboard is exposed through Traefik itself (router `traefik` → se
 
 | Variable | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `traefik_hostname` | str | yes | — | Public hostname Traefik routes to its own dashboard (api@internal). |
+| `traefik_hostname` | str | yes | — | Public hostname of the `traefik` router. Serves the dashboard (`api@internal`) when `traefik_dashboard_via_hostname` is `true`. |
 | `traefik_cloudflare_api_token` | str | yes | — | Cloudflare API token with Zone:DNS edit rights, used for DNS-01. **Supply from vault.** Rendered only into `traefik.env` (root, 0600). |
 | `traefik_cloudflare_email` | str | yes | — | Email Let's Encrypt associates with issued certificates and Cloudflare's `CF_API_EMAIL`. |
-| `traefik_version` | str | no | `v3.8.2` | Image tag for the `traefik` image. |
+| `traefik_version` | str | no | `v3.8.2` | Image tag for `traefik`. |
 | `traefik_https_bind_address` | str | no | `0.0.0.0` | Address 443 is published on. An empty string publishes without an address: Docker's default of every IPv4 and IPv6 interface. |
 | `traefik_dashboard_local_port` | bool | no | `true` | Publish the `:8081` dashboard entrypoint on `127.0.0.1:8081`. `false` drops the port and the matching command-line flags. |
-| `traefik_dashboard_via_hostname` | bool | no | `true` | Attach the router for `traefik_hostname` to the dashboard (`api@internal`). The role adds no auth or IP allowlist middleware, so set `false` wherever that hostname is reachable by anyone who should not see the dashboard. |
+| `traefik_dashboard_via_hostname` | bool | no | `false` | Attach the router for `traefik_hostname` to the dashboard (`api@internal`). When `true`, also set one or both of the lists below; with neither, anyone who can reach 443 can read it. |
+| `traefik_dashboard_basic_auth_users` | list[str] | no | `[]` | htpasswd lines (`user:hash`) allowed to log in to the dashboard route. **Supply from vault.** Empty adds no login. |
+| `traefik_dashboard_ip_allowlist` | list[str] | no | `[]` | IPs or CIDRs allowed to reach the dashboard route, checked before basic auth. Empty allows any address. |
 | `traefik_extra_env` | dict | no | `{}` | Extra container environment, `NAME: value`, rendered sorted and verbatim (do not quote values). For lego provider options such as `LEGO_DISABLE_CNAME_SUPPORT: "true"`. Rendered into `docker-compose.yml`, which `--diff` shows, so never put secrets here. |
 | `traefik_deploy` | bool | no | `true` | When `false`, renders the compose project under `/opt/docker/traefik/` without starting or restarting the stack (molecule uses this). |
-| `traefik_socket_proxy_version` | str | no | `3.4@sha256:c515059c…` | Tag and digest after `ghcr.io/tecnativa/docker-socket-proxy:` for the read-only socket proxy. Keep it on the same pin as `arcane_socket_proxy_version`; Renovate bumps both. |
+| `traefik_socket_proxy_version` | str | no | `3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78` | Image tag for `ghcr.io/tecnativa/docker-socket-proxy`, the read-only socket proxy, as `tag@sha256:<digest>`. Keep it on the same pin as `arcane_socket_proxy_version`; Renovate bumps both. |
 
 ## Dependencies
 
@@ -57,6 +59,24 @@ None declared in `meta/main.yml`. In practice the target host needs Docker insta
 
 `docker compose up` recreates Traefik when `docker-compose.yml` or `traefik.env` changes. A `Restart traefik compose project` handler restarts it when only `traefik.yml` or `dynamic_conf.yml` changes; it is skipped when `up` already recreated the container in the same run, so one change starts Traefik once.
 
+## Dashboard
+
+The dashboard and its read-only API list every router, backend address, middleware and certificate resolver, so the role leaves them off 443 unless you ask for them:
+
+```yaml
+traefik_dashboard_via_hostname: true
+traefik_dashboard_ip_allowlist:
+  - 192.168.70.0/24
+traefik_dashboard_basic_auth_users:
+  - "{{ vault_traefik_dashboard_user }}"   # one htpasswd line, user:hash
+```
+
+Create the htpasswd line with `htpasswd -nB admin` (`httpd-tools` on Fedora, `apache2-utils` on Debian/Ubuntu). Store it as printed: the hash goes into `dynamic_conf.yml`, not a compose label, so its `$` signs must **not** be doubled.
+
+- With both lists set, a request must pass both: the allowlist first (403), then the login (401).
+- The allowlist matches the address Traefik sees. Docker can replace the client's address with the bridge gateway's, for example for IPv6 clients on an IPv4-only network or for connections from the host itself. Check the client address in `docker logs traefik` before relying on it.
+- The task that renders `dynamic_conf.yml` sets `diff: false`, so `--diff` never prints the hashes.
+
 ## Docker API access
 
 ```
@@ -76,6 +96,7 @@ The proxy allows only what Traefik v3's Docker provider calls (checked against `
 
 ## Notes
 
+- **Upgrading from 2.1.x or earlier:** `traefik_dashboard_via_hostname` defaulted to `true` with no login (#115). It now defaults to `false`, so a host that did not set it loses the dashboard on `https://<traefik_hostname>`, and Traefik is recreated once. To keep it, see [Dashboard](#dashboard). Hosts that already set `false` see no change.
 - **Upgrading from 2.0.3 or earlier:** Traefik used to mount `/var/run/docker.sock` itself (#99). The first run after upgrading starts `traefik-socket-proxy`, creates the `traefik_traefik_socket_net` network, and recreates Traefik without the socket and with the new provider endpoint, so HTTPS is down for a few seconds. Afterwards, check that Traefik still discovers its routers:
 
   ```sh
@@ -83,7 +104,8 @@ The proxy allows only what Traefik v3's Docker provider calls (checked against `
   sudo docker inspect traefik --format '{{ json .Mounts }}'
   # Nothing: the proxy refused none of Traefik's requests.
   sudo docker logs --since 10m traefik-socket-proxy 2>&1 | grep ' 403 '
-  # Every <name>@docker router you expect (needs traefik_dashboard_via_hostname).
+  # Every <name>@docker router you expect (needs traefik_dashboard_via_hostname; add
+  # -u <user> if traefik_dashboard_basic_auth_users is set).
   curl -s --resolve <traefik_hostname>:443:127.0.0.1 https://<traefik_hostname>/api/http/routers | jq -r '.[].name'
   ```
 - **Upgrading from 2.0.2 or earlier:** the Cloudflare token was rendered inline in `docker-compose.yml`, so any `--diff` run that changed that file printed it (#80). From 2.0.3 it lives in `/opt/docker/traefik/traefik.env` (root, 0600). The first run after upgrading creates `traefik.env` and rewrites `docker-compose.yml`. The container's resolved environment does not change, so compose leaves it running. That first run's diff still shows the old file's token as a removed line, so run it without `--diff`. Rotate the token if it ever appeared in diff output.

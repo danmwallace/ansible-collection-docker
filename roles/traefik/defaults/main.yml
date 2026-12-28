@@ -14,10 +14,18 @@ traefik_https_bind_address: "0.0.0.0"
 # Publish the plain dashboard entrypoint on 127.0.0.1:8081.
 traefik_dashboard_local_port: true
 
-# Route traefik_hostname to the dashboard (api@internal). The role adds no auth
-# or allowlist middleware, so set false where that hostname is reachable by
-# anyone who should not see the dashboard.
-traefik_dashboard_via_hostname: true
+# Route traefik_hostname to the dashboard (api@internal) on 443. Off by default:
+# the dashboard lists every router, backend address and middleware (#115). Set at
+# least one of the two lists below when turning it on, or anyone who can reach
+# 443 can read it.
+traefik_dashboard_via_hostname: false
+
+# htpasswd lines ("user:hash") allowed to log in to the dashboard route. Supply
+# from vault. Empty: no login.
+traefik_dashboard_basic_auth_users: []
+
+# IPs or CIDRs allowed to reach the dashboard route. Empty: any address.
+traefik_dashboard_ip_allowlist: []
 
 # Extra environment variables for the Traefik container, as NAME: value. Values
 # are rendered verbatim into compose list syntax, so do not quote them. Use for

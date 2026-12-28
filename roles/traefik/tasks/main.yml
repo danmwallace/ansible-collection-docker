@@ -45,6 +45,7 @@
   become: true
   notify: Restart traefik compose project
 
+# diff: false because the dashboard password hashes are rendered into this file.
 - name: Render traefik dynamic configuration from template
   ansible.builtin.template:
     src: dynamic_conf.yml.j2
@@ -53,6 +54,7 @@
     group: docker
     mode: "0600"
   become: true
+  diff: false
   notify: Restart traefik compose project
 
 - name: Ensure the letsencrypt directory exists

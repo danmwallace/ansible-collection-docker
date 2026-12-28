@@ -19,6 +19,11 @@
     traefik_version: "{{ traefik_upgrade_round.traefik_version }}"
     traefik_cloudflare_api_token: "{{ traefik_upgrade_round.token }}"
     traefik_cloudflare_email: "{{ traefik_upgrade_round.email }}"
+    traefik_dashboard_via_hostname: true
+    # htpasswd line for admin/testpass
+    traefik_dashboard_basic_auth_users: ['admin:$apr1$moletest$Q3ZBx0/LT88axUPxNJuP./'] # molecule-test-only: fake value, not a real credential
+    # Traefik sees the request below coming from Docker's bridge gateway.
+    traefik_dashboard_ip_allowlist: [172.16.0.0/12, 192.168.0.0/16]
 
 # A real play runs notified handlers before it ends; without this they would
 # only run once, after the last round.
@@ -45,12 +50,25 @@
       Host: traefik.test.local
     validate_certs: false
     return_content: true
+    url_username: admin
+    url_password: testpass # molecule-test-only: fake value, not a real credential
+    force_basic_auth: true
   register: traefik_upgrade_routers
   until: >-
     traefik_upgrade_routers.status | default(0) == 200
     and 'traefik@docker' in (traefik_upgrade_routers.json | default([]) | map(attribute='name'))
   retries: 30
   delay: 2
+
+# A 401 rather than 404 also proves both middlewares resolved, since Traefik
+# drops a router that names an unknown middleware.
+- name: "Assert the dashboard refuses a request without a login ({{ traefik_upgrade_round.name }})"
+  ansible.builtin.uri:
+    url: https://127.0.0.1/api/http/routers
+    headers:
+      Host: traefik.test.local
+    validate_certs: false
+    status_code: 401
 
 - name: "Record when the round ends ({{ traefik_upgrade_round.name }})"
   ansible.builtin.command: date +%s.%N
