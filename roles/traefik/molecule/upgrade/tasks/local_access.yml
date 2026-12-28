@@ -1,0 +1,83 @@
+---
+# One Docker publishing mode; traefik_upgrade_userland_proxy selects it.
+- name: Set Docker's userland-proxy mode
+  ansible.builtin.copy:
+    content: "{{ {'userland-proxy': traefik_upgrade_userland_proxy} | to_json }}"
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+
+- name: Restart Docker in that mode
+  ansible.builtin.systemd_service:
+    name: docker.service
+    state: restarted
+
+- name: List docker-proxy processes
+  ansible.builtin.command: pgrep -c docker-proxy
+  register: traefik_upgrade_proxies
+  changed_when: false
+  failed_when: false
+  until: (traefik_upgrade_proxies.stdout | int > 0) == traefik_upgrade_userland_proxy
+  retries: 15
+  delay: 2
+
+- name: Assert the dashboard and its API answer 200 on 127.0.0.1:8081
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:8081{{ item }}"
+    status_code: 200
+  loop:
+    - /dashboard/
+    - /api/http/routers
+  register: traefik_upgrade_local
+  until: traefik_upgrade_local is succeeded
+  retries: 30
+  delay: 2
+
+- name: List the sockets listening on port 8081
+  ansible.builtin.command:
+    argv: [ss, -H, -ltn, 'sport = :8081']
+  register: traefik_upgrade_listeners
+  changed_when: false
+
+- name: Assert port 8081 listens on 127.0.0.1 only
+  ansible.builtin.assert:
+    that:
+      - traefik_upgrade_listeners.stdout_lines | map('split') | map(attribute=3) | reject('equalto', '127.0.0.1:8081') | list == []
+    fail_msg: "{{ traefik_upgrade_listeners.stdout }}"
+
+- name: Read the instance's own addresses
+  ansible.builtin.command: hostname -I
+  register: traefik_upgrade_addresses
+  changed_when: false
+
+- name: Try port 8081 on every non-loopback IPv4 address
+  ansible.builtin.uri:
+    url: "http://{{ item }}:8081/dashboard/"
+    headers:
+      Host: localhost
+    timeout: 5
+  loop: "{{ traefik_upgrade_addresses.stdout.split() | select('match', '^[0-9.]+$') | list }}"
+  register: traefik_upgrade_remote
+  failed_when: traefik_upgrade_remote.status != -1
+
+- name: Assert at least one non-loopback address was tried
+  ansible.builtin.assert:
+    that:
+      - traefik_upgrade_remote.results | length > 0
+
+# Host: localhost gets it past the router's rule, so a 403 is the allowlist's.
+- name: Request the dashboard from a second container on proxy_network
+  ansible.builtin.command:
+    argv:
+      - docker
+      - run
+      - --rm
+      - --network=proxy_network
+      - --entrypoint=wget
+      - traefik:v3.7.19
+      - -S
+      - -O-
+      - "--header=Host: localhost"
+      - http://traefik:8081/api/http/routers
+  register: traefik_upgrade_container
+  changed_when: false
+  failed_when: "'403 Forbidden' not in traefik_upgrade_container.stderr"

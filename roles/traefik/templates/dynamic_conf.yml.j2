@@ -8,8 +8,9 @@ http:
         - traefik
       rule: "Host(`127.0.0.1`) || Host(`localhost`)"
       service: api@internal
-{% if traefik_dashboard_basic_auth_users %}
       middlewares:
+        - dashboard-local-allowlist
+{% if traefik_dashboard_basic_auth_users %}
         - dashboard-basic-auth
 {% endif %}
 
@@ -43,6 +44,17 @@ http:
       rateLimit:
         average: 100
         burst: 50
+{% if traefik_dashboard_local_port %}
+
+    # Clients of the host's 127.0.0.1:8081 arrive from the proxy_network gateway,
+    # with Docker's userland proxy on or off. Containers on proxy_network arrive
+    # from their own address and get a 403. 127.0.0.1 matches no client: it keeps
+    # the dashboard closed when the role could not read the gateway.
+    dashboard-local-allowlist:
+      ipAllowList:
+        sourceRange:
+          - {{ (traefik_proxy_gateway | default('127.0.0.1', true) ~ '/32') | to_json }}
+{% endif %}
 {% if traefik_dashboard_via_hostname and traefik_dashboard_ip_allowlist %}
 
     dashboard-ip-allowlist:

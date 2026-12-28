@@ -47,7 +47,7 @@ argument_specs:
       traefik_dashboard_local_port:
         description:
           - Serve the dashboard over plain HTTP on the host's 127.0.0.1:8081.
-          - Containers on proxy_network can reach the entrypoint too; set traefik_dashboard_basic_auth_users to require a login.
+          - Only clients on the host are admitted; containers on proxy_network get a 403.
         type: bool
         required: false
         default: true

@@ -52,9 +52,9 @@ None declared in `meta/main.yml`. In practice the target host needs Docker insta
 
 1. Ensures `/opt/docker/traefik` exists (owned `ansible:docker`, 0755).
 2. Renders `traefik.env` (root:root, 0600) with `CF_DNS_API_TOKEN`. The task sets `no_log: true` and `diff: false`, so the token never reaches Ansible output.
-3. Renders `docker-compose.yml`, `traefik.yml`, and `dynamic_conf.yml` (each 0600, owned `ansible:docker`). The compose file loads the token with `env_file: ./traefik.env` and holds no secret.
-4. Ensures `/opt/docker/traefik/letsencrypt/` exists and touches `letsencrypt/acme.json` (root, 0600) without overwriting an existing one. Traefik's ACME `storage` is `/letsencrypt/acme.json`, on that mount.
-5. Ensures the external `proxy_network` Docker network exists.
+3. Ensures the external `proxy_network` Docker network exists and reads its gateway, the only address admitted to the local dashboard port.
+4. Renders `docker-compose.yml`, `traefik.yml`, and `dynamic_conf.yml` (each 0600, owned `ansible:docker`). The compose file loads the token with `env_file: ./traefik.env` and holds no secret.
+5. Ensures `/opt/docker/traefik/letsencrypt/` exists and touches `letsencrypt/acme.json` (root, 0600) without overwriting an existing one. Traefik's ACME `storage` is `/letsencrypt/acme.json`, on that mount.
 6. Brings the stack up via `community.docker.docker_compose_v2`: `traefik-socket-proxy`, then `traefik`.
 
 `docker compose up` recreates Traefik when `docker-compose.yml` or `traefik.env` changes. A `Restart traefik compose project` handler restarts it when only `traefik.yml` or `dynamic_conf.yml` changes; it is skipped when `up` already recreated the container in the same run, so one change starts Traefik once.
@@ -68,7 +68,8 @@ ssh -L 8081:127.0.0.1:8081 <host>
 ```
 
 - The router answers only for the names `localhost` and `127.0.0.1`.
-- The port is published on the host's loopback address, but inside Docker the entrypoint listens on every network Traefik joins. **A container on `proxy_network` can therefore read the dashboard** at `traefik:8081` if it sends `Host: localhost`. Set `traefik_dashboard_basic_auth_users` to require a login there too, or `traefik_dashboard_local_port: false` to turn it off.
+- Only clients on the host get in. Inside Docker the entrypoint listens on every network Traefik joins, so the router also has an allowlist (`dashboard-local-allowlist`) that admits only the `proxy_network` gateway, the address host clients arrive from. Other containers get a 403.
+- The role reads that gateway on each run. If `proxy_network` is recreated with another subnet, re-run the role, or `127.0.0.1:8081` answers 403. With `traefik_deploy: false` the role can't read it and renders a config that refuses everyone.
 
 To serve it on 443 as well:
 
@@ -83,7 +84,7 @@ traefik_dashboard_basic_auth_users:
 Create the htpasswd line with `htpasswd -nB admin` (`httpd-tools` on Fedora, `apache2-utils` on Debian/Ubuntu). Store it as printed: the hash goes into `dynamic_conf.yml`, not a compose label, so its `$` signs must **not** be doubled.
 
 - On 443 with both lists set, a request must pass both: the allowlist first (403), then the login (401).
-- The allowlist matches the address Traefik sees. Docker can replace the client's address with the bridge gateway's, for example for IPv6 clients on an IPv4-only network or for connections from the host itself. Check the client address in `docker logs traefik` before relying on it.
+- The allowlist matches the address Traefik sees. Docker can replace the client's address with the bridge gateway's, for example for IPv6 clients on an IPv4-only network or for connections from the host itself. Check the client address of another routed app in `docker logs traefik` before relying on it; Traefik does not log requests to the dashboard.
 - The task that renders `dynamic_conf.yml` sets `diff: false`, so `--diff` never prints the hashes.
 
 ## Docker API access

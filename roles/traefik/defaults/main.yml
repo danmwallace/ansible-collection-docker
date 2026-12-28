@@ -11,7 +11,8 @@ traefik_version: v3.8.2
 # An empty string publishes 443 on every IPv4 and IPv6 interface (Docker's default).
 traefik_https_bind_address: "0.0.0.0"
 
-# Serve the dashboard over plain HTTP on the host's 127.0.0.1:8081.
+# Serve the dashboard over plain HTTP on the host's 127.0.0.1:8081. Containers
+# on proxy_network can't read it.
 traefik_dashboard_local_port: true
 
 # Route traefik_hostname to the dashboard (api@internal) on 443. Off by default,

@@ -151,8 +151,10 @@
           - dynamic.http.routers.keys() | list == ['dashboard-local']
           - dynamic.http.routers['dashboard-local'].entryPoints == ['traefik']
           - dynamic.http.routers['dashboard-local'].service == 'api@internal'
-          - "'middlewares' not in dynamic.http.routers['dashboard-local']"
-          - dynamic.http.middlewares.keys() | sort == ['compression', 'rate-limit', 'secure-headers']
+          - dynamic.http.routers['dashboard-local'].middlewares == ['dashboard-local-allowlist']
+          # No Docker here, so no gateway to read: it must refuse everyone.
+          - dynamic.http.middlewares['dashboard-local-allowlist'].ipAllowList.sourceRange == ['127.0.0.1/32']
+          - dynamic.http.middlewares.keys() | sort == ['compression', 'dashboard-local-allowlist', 'rate-limit', 'secure-headers']
 
     # Every combination of the two lists: a list that is set must be defined in
     # dynamic_conf.yml and attached to the router, allowlist first.
@@ -162,6 +164,7 @@
         overrides:
           traefik_dashboard_via_hostname: true
           traefik_dashboard_local_port: true
+          traefik_proxy_gateway: 172.18.0.1
           traefik_dashboard_basic_auth_users: "{{ item.users }}"
           traefik_dashboard_ip_allowlist: "{{ item.ranges }}"
           traefik_hostname: traefik.test.local
@@ -176,8 +179,9 @@
           - "'traefik.http.routers.traefik.service=api@internal' in labels"
           - "'traefik.http.routers.traefik.rule=Host(`traefik.test.local`)' in labels"
           - attached == item.attached
-          # The local port asks for the login too; its clients all look like Docker's gateway, so no allowlist.
-          - (dynamic.http.routers['dashboard-local'].middlewares | default([])) == (['dashboard-basic-auth'] if item.users else [])
+          # The local port has its own allowlist and asks for the login too.
+          - dynamic.http.routers['dashboard-local'].middlewares == ['dashboard-local-allowlist'] + (['dashboard-basic-auth'] if item.users else [])
+          - middlewares['dashboard-local-allowlist'].ipAllowList.sourceRange == ['172.18.0.1/32']
           - (middlewares['dashboard-basic-auth'] | default({})).get('basicAuth', {}).get('users', []) == item.users
           - (middlewares['dashboard-ip-allowlist'] | default({})).get('ipAllowList', {}).get('sourceRange', []) == item.ranges
         fail_msg: "{{ labels }} {{ middlewares }}"
@@ -230,4 +234,4 @@
         that:
           - static.entryPoints.keys() | sort == ['web', 'websecure']
           - "'routers' not in dynamic.http"
-          - "'dashboard-basic-auth' not in dynamic.http.middlewares"
+          - dynamic.http.middlewares.keys() | sort == ['compression', 'rate-limit', 'secure-headers']
