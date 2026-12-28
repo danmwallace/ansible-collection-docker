@@ -46,7 +46,8 @@ argument_specs:
         default: "0.0.0.0"
       traefik_dashboard_local_port:
         description:
-          - Publish the plain dashboard entrypoint (:8081) on 127.0.0.1:8081 and pass the matching command-line flags.
+          - Serve the dashboard over plain HTTP on the host's 127.0.0.1:8081.
+          - Containers on proxy_network can reach the entrypoint too; set traefik_dashboard_basic_auth_users to require a login.
         type: bool
         required: false
         default: true
@@ -60,7 +61,7 @@ argument_specs:
         default: false
       traefik_dashboard_basic_auth_users:
         description:
-          - Users allowed to log in to the dashboard route, as htpasswd lines (user:hash; bcrypt, MD5 or SHA1). Supply from vault.
+          - Users allowed to log in to the dashboard (443 route and 127.0.0.1:8081), as htpasswd lines (user:hash; bcrypt, MD5 or SHA1). Supply from vault.
           - Do not double the dollar signs.
           - Rendered into dynamic_conf.yml as the dashboard-basic-auth middleware. An empty list adds no login.
         type: list
@@ -69,7 +70,7 @@ argument_specs:
         default: []
       traefik_dashboard_ip_allowlist:
         description:
-          - IPs or CIDRs allowed to reach the dashboard route, checked before basic auth. An empty list allows any address.
+          - IPs or CIDRs allowed to reach the dashboard on 443, checked before basic auth. An empty list allows any address.
           - Rendered into dynamic_conf.yml as the dashboard-ip-allowlist middleware.
         type: list
         elements: str

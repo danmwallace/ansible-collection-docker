@@ -1,4 +1,19 @@
 http:
+{% if traefik_dashboard_local_port %}
+  routers:
+    # Only the names a browser or SSH tunnel on the host uses, so a web page
+    # can't reach the dashboard through DNS rebinding.
+    dashboard-local:
+      entryPoints:
+        - traefik
+      rule: "Host(`127.0.0.1`) || Host(`localhost`)"
+      service: api@internal
+{% if traefik_dashboard_basic_auth_users %}
+      middlewares:
+        - dashboard-basic-auth
+{% endif %}
+
+{% endif %}
   middlewares:
     secure-headers:
       headers:
@@ -37,7 +52,7 @@ http:
           - {{ cidr | to_json }}
 {% endfor %}
 {% endif %}
-{% if traefik_dashboard_via_hostname and traefik_dashboard_basic_auth_users %}
+{% if (traefik_dashboard_via_hostname or traefik_dashboard_local_port) and traefik_dashboard_basic_auth_users %}
 
     dashboard-basic-auth:
       basicAuth:

@@ -1,0 +1,68 @@
+---
+# Default dashboard settings on a running Traefik: 127.0.0.1:8081 serves it and
+# nothing else on the host does.
+- name: Apply the traefik role with its default dashboard settings
+  ansible.builtin.include_role:
+    name: danmwallace.docker.traefik
+  vars:
+    traefik_hostname: traefik.test.local
+    traefik_version: v3.7.19
+    traefik_cloudflare_api_token: test-cloudflare-token-2 # molecule-test-only: fake value, not a real credential
+    traefik_cloudflare_email: test2@test.local
+
+- name: Run any handlers the role notified
+  ansible.builtin.meta: flush_handlers
+
+- name: Assert the dashboard and its API answer 200 on 127.0.0.1:8081
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:8081{{ item }}"
+    status_code: 200
+  loop:
+    - /dashboard/
+    - /api/http/routers
+  register: traefik_upgrade_local
+  until: traefik_upgrade_local is succeeded
+  retries: 30
+  delay: 2
+
+- name: List the sockets listening on port 8081
+  ansible.builtin.command:
+    argv: [ss, -H, -ltn, 'sport = :8081']
+  register: traefik_upgrade_listeners
+  changed_when: false
+
+- name: Assert port 8081 listens on 127.0.0.1 only
+  ansible.builtin.assert:
+    that:
+      - traefik_upgrade_listeners.stdout_lines | map('split') | map(attribute=3) | list == ['127.0.0.1:8081']
+    fail_msg: "{{ traefik_upgrade_listeners.stdout }}"
+
+- name: Read the instance's own addresses
+  ansible.builtin.command: hostname -I
+  register: traefik_upgrade_addresses
+  changed_when: false
+
+- name: Try port 8081 on every non-loopback IPv4 address
+  ansible.builtin.uri:
+    url: "http://{{ item }}:8081/dashboard/"
+    headers:
+      Host: localhost
+    timeout: 5
+  loop: "{{ traefik_upgrade_addresses.stdout.split() | select('match', '^[0-9.]+$') | list }}"
+  register: traefik_upgrade_remote
+  failed_when: traefik_upgrade_remote.status != -1
+
+- name: Assert at least one non-loopback address was tried
+  ansible.builtin.assert:
+    that:
+      - traefik_upgrade_remote.results | length > 0
+
+# 404 is Traefik's answer when no router matches the hostname.
+- name: Assert the dashboard hostname is not routed on 443
+  ansible.builtin.uri:
+    url: https://127.0.0.1/api/http/routers
+    headers:
+      Host: traefik.test.local
+    validate_certs: false
+    follow_redirects: none
+    status_code: 404

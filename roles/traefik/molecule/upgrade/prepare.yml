@@ -8,9 +8,12 @@
         name: danmwallace.docker.docker
 
     # community.docker's docker_network talks to the daemon through requests.
-    - name: Ensure python3-requests is installed
+    # verify lists listening sockets with ss, from iproute2.
+    - name: Ensure python3-requests and iproute2 are installed
       ansible.builtin.apt:
-        name: python3-requests
+        name:
+          - python3-requests
+          - iproute2
         state: present
 
     - name: Ensure docker.service is running
