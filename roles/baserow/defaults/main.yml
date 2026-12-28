@@ -3,7 +3,7 @@
 # defaults file for baserow
 
 # renovate: datasource=docker depName=baserow/baserow
-baserow_version: "2.4.3"
+baserow_version: "3.0.2"
 
 # false renders the compose project without starting or restarting the stack.
 baserow_deploy: true
