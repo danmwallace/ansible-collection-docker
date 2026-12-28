@@ -26,6 +26,7 @@ argument_specs:
         description: Git ref (tag or branch) of LibreChat-AI/LibreChat to clone. "main" tracks upstream HEAD; pin to a release tag for reproducibility.
         type: str
         required: false
+        # renovate: datasource=github-tags depName=LibreChat-AI/LibreChat
         default: v0.8.9
       librechat_install_path:
         description: Filesystem location of the LibreChat checkout. All rendered config files live here.
@@ -63,7 +64,7 @@ argument_specs:
         description: Image tag for the Meilisearch container.
         type: str
         required: false
-        default: getmeili/meilisearch:v1.57.0
+        default: getmeili/meilisearch:v1.60.2
       librechat_vectordb_image:
         description: Image tag for the pgvector PostgreSQL container used by the RAG sidecar.
         type: str
@@ -73,7 +74,7 @@ argument_specs:
         description: Image tag for the LibreChat RAG API sidecar.
         type: str
         required: false
-        default: ghcr.io/danny-avila/librechat-rag-api-dev-lite:v0.9.0
+        default: ghcr.io/danny-avila/librechat-rag-api-dev-lite:v0.9.2
       librechat_vectordb_postgres_db:
         description: PostgreSQL database name used by the pgvector container.
         type: str

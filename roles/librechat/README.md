@@ -34,9 +34,9 @@ The role exposes ~200 settings via `defaults/main.yml` — every LLM endpoint, e
 | `librechat_group` | str | no | `docker` | Group that owns the checkout and config files. |
 | `librechat_port` | int | no | `3080` | API/UI container port. |
 | `librechat_api_image` | str | no | `ghcr.io/librechat-ai/librechat-api:v0.8.9` | API container image. |
-| `librechat_meilisearch_image` | str | no | `getmeili/meilisearch:v1.57.0` | Meilisearch container image. |
+| `librechat_meilisearch_image` | str | no | `getmeili/meilisearch:v1.60.2` | Meilisearch container image. |
 | `librechat_vectordb_image` | str | no | `pgvector/pgvector:0.8.7-pg16-bookworm` | pgvector container image (Postgres 16 — changing the PG major requires a manual `pg_upgrade`/dump-restore of `librechat_data_path/vectordb`). |
-| `librechat_ragapi_image` | str | no | `ghcr.io/danny-avila/librechat-rag-api-dev-lite:v0.9.0` | RAG API container image. |
+| `librechat_ragapi_image` | str | no | `ghcr.io/danny-avila/librechat-rag-api-dev-lite:v0.9.2` | RAG API container image. |
 | `librechat_vectordb_postgres_db` | str | no | `librechat` | pgvector database name. |
 | `librechat_vectordb_postgres_user` | str | no | `librechat` | pgvector database user. |
 | `librechat_meilisearch_upgrade_db` | bool | no | `true` | Set `MEILI_UPGRADE_DB=true` on the Meilisearch container so it migrates an existing index in place when the image moves to a newer minor version. Set `false` to fail loudly on a version mismatch instead. |
@@ -78,7 +78,6 @@ None declared in `meta/main.yml`. In practice the target host needs Docker, the 
     - role: danmwallace.docker.librechat
       vars:
         librechat_hostname: chat.example.com
-        librechat_version: v0.8.9
         librechat_endpoints: anthropic,openai
         librechat_obsidian_mount_enabled: false
 ```

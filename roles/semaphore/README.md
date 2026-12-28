@@ -16,7 +16,7 @@ Deploys [Semaphore UI](https://www.semaphoreui.com/), a web frontend for Ansible
 | `semaphore_hostname` | str | yes | — | Public hostname Traefik routes to the Semaphore web UI. |
 | `semaphore_postgres_password` | str | yes | — | Password for the Semaphore PostgreSQL user. **Supply from vault.** |
 | `semaphore_admin_password` | str | yes | — | Initial Semaphore admin password. **Supply from vault.** |
-| `semaphore_version` | str | no | `v2.20.23` | Image tag for `semaphoreui/semaphore`. |
+| `semaphore_version` | str | no | `v2.20.24` | Image tag for `semaphoreui/semaphore`. |
 | `semaphore_postgres_user` | str | no | `semaphore` | PostgreSQL user used by Semaphore. |
 | `semaphore_postgres_db` | str | no | `semaphore` | PostgreSQL database used by Semaphore. |
 | `semaphore_admin` | str | no | `admin` | Semaphore admin login name. |

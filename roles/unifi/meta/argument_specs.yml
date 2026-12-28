@@ -67,7 +67,8 @@ argument_specs:
         description: Image tag for docker.io/mongo.
         type: str
         required: false
-        default: 8.0.38
+        # renovate: datasource=docker depName=docker.io/mongo
+        default: 8.0.40
       unifi_mongo_authsource:
         description: MongoDB auth source database.
         type: str
@@ -97,4 +98,5 @@ argument_specs:
         description: Image tag for lscr.io/linuxserver/unifi-network-application. Pin to a specific release for reproducibility.
         type: str
         required: false
+        # renovate: datasource=docker depName=lscr.io/linuxserver/unifi-network-application
         default: "10.6.109"

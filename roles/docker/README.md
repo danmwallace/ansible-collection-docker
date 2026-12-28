@@ -12,7 +12,7 @@ Installs Docker CE and the Compose plugin on Debian, Ubuntu, and Fedora (Server 
 
 | Variable | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `docker_fedora_packages` | list[str] | no | `[docker-ce, docker-compose-plugin, containerd.io]` | Packages installed via `dnf` on Fedora Server. Tweak to add/remove components (e.g. `docker-buildx-plugin`). |
+| `docker_fedora_packages` | list[str] | no | `[docker-ce, docker-ce-cli, docker-buildx-plugin, docker-compose-plugin, containerd.io, container-selinux]` | Packages installed via `dnf` on Fedora Server. Tweak to add/remove components (e.g. `docker-buildx-plugin`). |
 
 The Debian/Ubuntu package list is hard-coded in the tasks (mirrors Docker's upstream install guide); change it there if you need a different set.
 
