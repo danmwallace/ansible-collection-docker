@@ -14,6 +14,39 @@
     - /opt/docker/adguard/data/conf
     - /opt/docker/adguard/data/work
 
+# AdGuard Home 1.x rewrites AdGuardHome.yaml from schema 34 to 35 on first start,
+# and 0.107.x refuses to start on schema 35. Keep the last 0.107 config so a
+# rollback has something to load. Nothing matches once 1.x has run.
+- name: Look for an existing AdGuardHome.yaml
+  ansible.builtin.stat:
+    path: /opt/docker/adguard/data/conf/AdGuardHome.yaml
+  become: true
+  register: adguard_config_stat
+
+# no_log because the file holds the web UI password hash.
+- name: Read the existing AdGuardHome.yaml
+  ansible.builtin.slurp:
+    src: /opt/docker/adguard/data/conf/AdGuardHome.yaml
+  become: true
+  register: adguard_config
+  no_log: true
+  when: adguard_config_stat.stat.exists
+
+- name: Ensure a copy of the 0.107 config exists before 1.x converts it
+  ansible.builtin.copy:
+    src: /opt/docker/adguard/data/conf/AdGuardHome.yaml
+    dest: /opt/docker/adguard/data/conf/AdGuardHome.yaml.pre-v1
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0600"
+  become: true
+  diff: false
+  when:
+    - adguard_version is not match('v0\\.')
+    - adguard_config_stat.stat.exists
+    - (adguard_config.content | b64decode | from_yaml).schema_version | default(0) | int < 35
+
 - name: Render adguard docker-compose.yml from template
   ansible.builtin.template:
     src: docker-compose.yml.j2
@@ -22,6 +55,8 @@
   become: true
   notify: Restart adguard compose project
 
+# The restart handler checks this result: a recreate already picked up the new
+# compose file, and restarting on top of it would drop DNS a second time.
 - name: Deploy adguard via docker compose
   community.docker.docker_compose_v2:
     project_src: /opt/docker/adguard/
@@ -29,4 +64,5 @@
       - docker-compose.yml
     state: present
   become: true
+  register: adguard_compose_up
   when: adguard_deploy | bool

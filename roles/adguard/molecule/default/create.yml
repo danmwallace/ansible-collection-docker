@@ -29,3 +29,18 @@
         name: ansible
         group: docker
         state: present
+
+    # A host upgrading from 0.107: the role must copy this before 1.x converts it.
+    - name: Ensure the config directory exists
+      ansible.builtin.file:
+        path: /opt/docker/adguard/data/conf
+        state: directory
+        mode: "0755"
+
+    - name: Ensure a 0.107 AdGuardHome.yaml exists
+      ansible.builtin.copy:
+        content: |
+          users: []
+          schema_version: 34
+        dest: /opt/docker/adguard/data/conf/AdGuardHome.yaml
+        mode: "0600"

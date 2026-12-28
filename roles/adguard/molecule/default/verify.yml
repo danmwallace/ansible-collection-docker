@@ -27,6 +27,22 @@
       loop_control:
         label: "{{ item.item }}"
 
+    - name: Stat the 0.107 config and its copy
+      ansible.builtin.stat:
+        path: "/opt/docker/adguard/data/conf/{{ item }}"
+      loop:
+        - AdGuardHome.yaml
+        - AdGuardHome.yaml.pre-v1
+      register: adguard_configs
+
+    - name: Assert the role kept a root-only copy of the 0.107 config
+      ansible.builtin.assert:
+        that:
+          - adguard_configs.results[1].stat.exists
+          - adguard_configs.results[0].stat.checksum == adguard_configs.results[1].stat.checksum
+          - adguard_configs.results[1].stat.mode == '0600'
+          - adguard_configs.results[1].stat.pw_name == 'root'
+
     - name: Stat the rendered docker-compose file
       ansible.builtin.stat:
         path: /opt/docker/adguard/docker-compose.yml
