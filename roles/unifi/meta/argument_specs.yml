@@ -99,4 +99,4 @@ argument_specs:
         type: str
         required: false
         # renovate: datasource=docker depName=lscr.io/linuxserver/unifi-network-application
-        default: "10.6.109"
+        default: "10.6.111"
