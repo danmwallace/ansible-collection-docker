@@ -24,6 +24,8 @@ and this collection adheres to [Semantic Versioning](https://semver.org/spec/v2.
 
 - `adguard`: AdGuard Home v0.107.80 → v1.0.3 (#106). Config is migrated by AdGuard Home itself. 1.0.0 removed HTTP API endpoints that were already deprecated; see the role README.
 - `baserow`: Baserow 2.4.3 → 3.0.2 (#107). Database migrations run on the first start and can't be undone, so back up the `baserow_data` volume first; see the role README.
+- `librechat`: LibreChat v0.8.9 → v0.9.0 (image and checkout) and RAG API v0.9.2 → v0.9.3. **Read upstream's [upgrade notes](https://www.librechat.ai/changelog/v0.9.0#upgrade-notes) and back up MongoDB first**; the role README lists the main points.
+- Default image bumps: `traefik` v3.8.2 → v3.8.3 and its socket proxy to a new `3.4` digest; `grafana` 13.4.0 → 13.4.1; `n8n` 2.50.14 → 2.50.22; `semaphore` v2.20.24 → v2.20.26; `unifi` 10.6.109 → 10.6.111.
 - Molecule: the Fedora scenarios of `common` and `docker` run on Fedora 45 instead of 42, which reached end of life (#112).
 - Renovate: bumps the documented pins in `argument_specs.yml` and role READMEs in the same PR as `defaults/main.yml`, and tracks the images the molecule scenarios boot.
 
