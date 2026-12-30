@@ -1,0 +1,32 @@
+---
+# Default dashboard settings on a running Traefik: 127.0.0.1:8081 serves it and
+# nothing else on the host does.
+- name: Apply the traefik role with its default dashboard settings
+  ansible.builtin.include_role:
+    name: danmwallace.docker.traefik
+  vars:
+    traefik_hostname: traefik.test.local
+    traefik_version: v3.7.19
+    traefik_cloudflare_api_token: test-cloudflare-token-2 # molecule-test-only: fake value, not a real credential
+    traefik_cloudflare_email: test2@test.local
+
+- name: Run any handlers the role notified
+  ansible.builtin.meta: flush_handlers
+
+# Docker publishes 127.0.0.1:8081 through docker-proxy or, without it, through
+# iptables. The allowlist must admit the host and refuse containers either way.
+- name: Check who can read the local dashboard with and without docker-proxy
+  ansible.builtin.include_tasks: local_access.yml
+  loop: [false, true]
+  loop_control:
+    loop_var: traefik_upgrade_userland_proxy
+
+# 404 is Traefik's answer when no router matches the hostname.
+- name: Assert the dashboard hostname is not routed on 443
+  ansible.builtin.uri:
+    url: https://127.0.0.1/api/http/routers
+    headers:
+      Host: traefik.test.local
+    validate_certs: false
+    follow_redirects: none
+    status_code: 404

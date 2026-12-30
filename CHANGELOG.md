@@ -7,12 +7,30 @@ and this collection adheres to [Semantic Versioning](https://semver.org/spec/v2.
 
 ## [Unreleased]
 
+### Security
+
+- `traefik`: `traefik_dashboard_via_hostname` now defaults to `false` (#115). The old default served the Traefik dashboard and its read-only API on 443 with no login. The dashboard stays available on the host's `127.0.0.1:8081`. **A host that never set this variable loses the dashboard on its next run, and Traefik is recreated once** (a few seconds of HTTPS downtime). To keep it, set the variable to `true` together with `traefik_dashboard_basic_auth_users`, `traefik_dashboard_ip_allowlist` or both.
+
 ### Added
 
+- `traefik`: `traefik_dashboard_basic_auth_users` (htpasswd lines) and `traefik_dashboard_ip_allowlist` (IPs or CIDRs), both empty by default. Each non-empty list becomes a middleware on the 443 dashboard router, the allowlist first; the login also covers `127.0.0.1:8081`. They are rendered into `dynamic_conf.yml`, whose task now sets `diff: false` because of the password hashes. `danmwallace.podman` uses the same variables.
+- `adguard`: before a 0.107 host moves to 1.x, the role copies `AdGuardHome.yaml` to `AdGuardHome.yaml.pre-v1`. AdGuard Home 1.x rewrites the file to schema 35, which 0.107 refuses to load, so a rollback needs that copy.
+- CI: `documented defaults drift check` fails when a default in `meta/argument_specs.yml` or in a role README's variable table differs from `defaults/main.yml` (#103).
 - CI: a `molecule` job runs the roles' molecule scenarios on every push to `main` and every PR, one matrix entry per `roles/<role>/molecule/<scenario>` with `fail-fast` off. A PR runs only the scenarios of roles it touches (and of roles that call a touched role by FQCN); changes to `galaxy.yml`, `plugins/`, `.config/molecule/`, the workflow or `.github/scripts/molecule_matrix.py` run them all. Podman runs rootful and without AppArmor confinement on the runner (the Fedora dev hosts have none either), since the scenarios boot systemd in privileged containers. Until now molecule only ran locally, so verify failures went unnoticed on `main`.
+
+### Changed
+
+- `adguard`: AdGuard Home v0.107.80 → v1.0.3 (#106). Config is migrated by AdGuard Home itself. 1.0.0 removed HTTP API endpoints that were already deprecated; see the role README.
+- `baserow`: Baserow 2.4.3 → 3.0.2 (#107). Database migrations run on the first start and can't be undone, so back up the `baserow_data` volume first; see the role README.
+- Molecule: the Fedora scenarios of `common` and `docker` run on Fedora 45 instead of 42, which reached end of life (#112).
+- Renovate: bumps the documented pins in `argument_specs.yml` and role READMEs in the same PR as `defaults/main.yml`, and tracks the images the molecule scenarios boot.
 
 ### Fixed
 
+- `traefik`: with `traefik_dashboard_via_hostname: false`, the container no longer carries any router labels. Only the service label was dropped before, so Traefik still made a router for `traefik_hostname`, pointed it at its own port 80 and requested a certificate for it. The hostname now gets a 404. **This recreates Traefik once, also on hosts that already set `false`.**
+- `traefik`: `traefik_dashboard_local_port` (default `true`) now serves the dashboard on `127.0.0.1:8081`. The port was published, but its entrypoint was set with command-line flags, which Traefik ignores when it reads `traefik.yml`, so nothing answered. The entrypoint is now in `traefik.yml` and its router in `dynamic_conf.yml`. Traefik is recreated once. Only clients on the host are admitted: containers on `proxy_network` can reach the entrypoint inside Docker, but get a 403.
+- `adguard`, `baserow`: a changed compose file no longer starts the container twice. `up` recreated it and the handler then restarted it, which on a Baserow upgrade could interrupt the database migrations.
+- Documented defaults that had drifted from `defaults/main.yml`: `arcane` (`arcane_version`, `arcane_postgres_version`, `arcane_database_url`), `grafana`, `librechat` (Meilisearch and RAG API), `n8n`, `semaphore`, `unifi` MongoDB, and `docker_fedora_packages` in the `docker` README (#103).
 - Molecule: the `adguard`, `baserow`, `grafana`, `it_tools`, `librechat`, `n8n`, `semaphore` and `unifi` verify playbooks no longer assert literal image tags. They read the pins from the role's `defaults/main.yml` (as `arcane`'s already did), and `semaphore` reads its postgres tag from the compose template, where Renovate bumps it. On `main`, `grafana`, `librechat`, `n8n` and `unifi` verify were already failing against tags Renovate had moved, and the next bump would have broken the rest.
 
 ## [2.1.1] - 2026-12-24

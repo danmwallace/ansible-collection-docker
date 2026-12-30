@@ -1,6 +1,7 @@
 ---
 # handlers file for adguard
 
+# Skipped when `up` in tasks/main.yml already recreated the container this run.
 - name: Restart adguard compose project
   community.docker.docker_compose_v2:
     project_src: /opt/docker/adguard/
@@ -8,4 +9,6 @@
       - docker-compose.yml
     state: restarted
   become: true
-  when: adguard_deploy | bool
+  when:
+    - adguard_deploy | bool
+    - adguard_compose_up | default({}) is not changed

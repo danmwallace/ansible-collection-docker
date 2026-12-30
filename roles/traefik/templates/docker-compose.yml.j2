@@ -44,11 +44,6 @@ services:
 
     traefik:
       image: traefik:{{ traefik_version }}
-{% if traefik_dashboard_local_port %}
-      command:
-        - "--api.dashboard=true"
-        - "--entrypoints.dash.address=:8081"
-{% endif %}
       container_name: traefik
       restart: unless-stopped
       ports:
@@ -56,7 +51,7 @@ services:
 {# An empty bind address keeps Docker's default: every IPv4 and IPv6 interface. #}
         - "{{ (traefik_https_bind_address ~ ':') if traefik_https_bind_address else '' }}443:443"
 {% if traefik_dashboard_local_port %}
-        - "127.0.0.1:8081:8081"  # Dashboard
+        - "127.0.0.1:8081:8081"  # Dashboard; entrypoint in traefik.yml, router in dynamic_conf.yml
 {% endif %}
       # CF_DNS_API_TOKEN comes from traefik.env (root, 0600), so this file
       # holds no secret and is safe to show in --diff output.
@@ -76,14 +71,20 @@ services:
       networks:
         - proxy_network
         - traefik_socket_net
+{% if traefik_dashboard_via_hostname %}
+{# Defined in dynamic_conf.yml. The allowlist runs first, so other addresses never see the login. #}
+{% set dashboard_middlewares = (['dashboard-ip-allowlist@file'] if traefik_dashboard_ip_allowlist else [])
+     + (['dashboard-basic-auth@file'] if traefik_dashboard_basic_auth_users else []) %}
       labels:
         - "traefik.enable=true"
         - "traefik.docker.network=proxy_network"
         - "traefik.http.routers.traefik.rule=Host(`{{ traefik_hostname }}`)"
         - "traefik.http.routers.traefik.entrypoints=websecure"
         - "traefik.http.routers.traefik.tls.certresolver=cloudflare"
-{% if traefik_dashboard_via_hostname %}
         - "traefik.http.routers.traefik.service=api@internal"
+{% if dashboard_middlewares %}
+        - "traefik.http.routers.traefik.middlewares={{ dashboard_middlewares | join(',') }}"
+{% endif %}
 {% endif %}
 
 networks:

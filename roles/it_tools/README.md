@@ -24,7 +24,7 @@ from the LAN unless you opt in.
 | --- | --- | --- | --- | --- |
 | `it_tools_hostname` | str | no | `it-tools.example.com` | Public hostname Traefik routes to the IT-Tools web UI. Override per host. |
 | `it_tools_bind_address` | str | no | `127.0.0.1` | IP address the direct host port 8079 is bound to. Set to `0.0.0.0` only if Traefik-bypass LAN access is intentionally required. |
-| `it_tools_version` | str | no | `2024.10.22-7ca5933` | Tag of the `corentinth/it-tools` image to deploy. Upstream tags are `<date>-<short sha>`; see the [Docker Hub tag list](https://hub.docker.com/r/corentinth/it-tools/tags). |
+| `it_tools_version` | str | no | `2024.10.22-7ca5933` | Image tag for `corentinth/it-tools`. Upstream tags are `<date>-<short sha>`; see the [Docker Hub tag list](https://hub.docker.com/r/corentinth/it-tools/tags). |
 
 ## Dependencies
 

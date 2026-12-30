@@ -14,6 +14,11 @@ argument_specs:
         description: When false, render the compose project and its config without starting or restarting the stack (used by molecule).
         type: bool
         default: true
+      adguard_bind_address:
+        description: Host address the DNS, DHCP, DoT, DoQ and DoH ports are published on. Set it to the host's LAN IP so DNS is only reachable internally.
+        type: str
+        required: false
+        default: "{{ ansible_host }}"
       adguard_hostname:
         description: Public hostname Traefik routes to the AdGuard Home web UI.
         type: str
@@ -22,4 +27,5 @@ argument_specs:
         description: Image tag for adguard/adguardhome. Pin to a specific release for reproducibility.
         type: str
         required: false
-        default: "v0.107.80"
+        # renovate: datasource=docker depName=adguard/adguardhome
+        default: "v1.0.3"

@@ -1,4 +1,20 @@
 http:
+{% if traefik_dashboard_local_port %}
+  routers:
+    # Only the names a browser or SSH tunnel on the host uses, so a web page
+    # can't reach the dashboard through DNS rebinding.
+    dashboard-local:
+      entryPoints:
+        - traefik
+      rule: "Host(`127.0.0.1`) || Host(`localhost`)"
+      service: api@internal
+      middlewares:
+        - dashboard-local-allowlist
+{% if traefik_dashboard_basic_auth_users %}
+        - dashboard-basic-auth
+{% endif %}
+
+{% endif %}
   middlewares:
     secure-headers:
       headers:
@@ -28,6 +44,35 @@ http:
       rateLimit:
         average: 100
         burst: 50
+{% if traefik_dashboard_local_port %}
+
+    # Clients of the host's 127.0.0.1:8081 arrive from the proxy_network gateway,
+    # with Docker's userland proxy on or off. Containers on proxy_network arrive
+    # from their own address and get a 403. 127.0.0.1 matches no client: it keeps
+    # the dashboard closed when the role could not read the gateway.
+    dashboard-local-allowlist:
+      ipAllowList:
+        sourceRange:
+          - {{ (traefik_proxy_gateway | default('127.0.0.1', true) ~ '/32') | to_json }}
+{% endif %}
+{% if traefik_dashboard_via_hostname and traefik_dashboard_ip_allowlist %}
+
+    dashboard-ip-allowlist:
+      ipAllowList:
+        sourceRange:
+{% for cidr in traefik_dashboard_ip_allowlist %}
+          - {{ cidr | to_json }}
+{% endfor %}
+{% endif %}
+{% if (traefik_dashboard_via_hostname or traefik_dashboard_local_port) and traefik_dashboard_basic_auth_users %}
+
+    dashboard-basic-auth:
+      basicAuth:
+        users:
+{% for user in traefik_dashboard_basic_auth_users %}
+          - {{ user | to_json }}
+{% endfor %}
+{% endif %}
 
   serversTransports:
     # Used exclusively for the UniFi backend (self-signed cert on port 8443).

@@ -45,6 +45,16 @@
   become: true
   notify: Restart traefik compose project
 
+# Before dynamic_conf.yml, which needs this network's gateway.
+- name: Ensure proxy_network external docker network exists
+  community.docker.docker_network:
+    name: proxy_network
+    state: present
+  become: true
+  register: traefik_proxy_network
+  when: traefik_deploy | bool
+
+# diff: false because the dashboard password hashes are rendered into this file.
 - name: Render traefik dynamic configuration from template
   ansible.builtin.template:
     src: dynamic_conf.yml.j2
@@ -52,7 +62,15 @@
     owner: ansible
     group: docker
     mode: "0600"
+  vars:
+    # IPv4 gateway of proxy_network; empty when the network could not be read
+    # (traefik_deploy: false, or --check before the network exists).
+    traefik_proxy_gateway: >-
+      {{ ((traefik_proxy_network.network | default({}, true)).IPAM | default({}, true)).Config | default([], true)
+      | map(attribute='Gateway', default='') | select('match', '[0-9.]+(/|$)')
+      | map('regex_replace', '/.*$', '') | first | default('') }}
   become: true
+  diff: false
   notify: Restart traefik compose project
 
 - name: Ensure the letsencrypt directory exists
@@ -75,13 +93,6 @@
     mode: "0600"
     force: false
   become: true
-
-- name: Ensure proxy_network external docker network exists
-  community.docker.docker_network:
-    name: proxy_network
-    state: present
-  become: true
-  when: traefik_deploy | bool
 
 # The restart handler checks this result: a recreate already re-reads the
 # bind-mounted config files, so restarting as well would start Traefik twice.

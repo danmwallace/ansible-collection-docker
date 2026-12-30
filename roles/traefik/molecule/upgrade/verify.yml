@@ -56,6 +56,15 @@
         loop_var: traefik_upgrade_round
         label: "{{ traefik_upgrade_round.name }}"
 
+    # With a login configured (the rounds above), the local port asks for it too.
+    - name: Assert the local dashboard port refuses a request without a login
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8081/dashboard/
+        status_code: 401
+
+    - name: Check the dashboard with the role's default settings
+      ansible.builtin.include_tasks: tasks/local_dashboard.yml
+
     # Traefik's side of #99: no socket, and the proxy only answers reads.
     - name: Read Traefik's mounts
       ansible.builtin.command:

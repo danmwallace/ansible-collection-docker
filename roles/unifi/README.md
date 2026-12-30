@@ -24,7 +24,7 @@ Deploys the [UniFi Network Application](https://github.com/linuxserver/docker-un
 | `unifi_mongo_host` | str | no | `unifi-db` | MongoDB host (inside the `unifi_network`). |
 | `unifi_mongo_port` | int | no | `27017` | MongoDB port. |
 | `unifi_mongo_dbname` | str | no | `unifi` | MongoDB database name. |
-| `unifi_mongo_version` | str | no | `8.0.38` | Image tag for `docker.io/mongo`. Stay on the 8.0 line: a MongoDB major upgrade needs a `setFeatureCompatibilityVersion` step first. |
+| `unifi_mongo_version` | str | no | `8.0.40` | Image tag for `docker.io/mongo`. Stay on the 8.0 line: a MongoDB major upgrade needs a `setFeatureCompatibilityVersion` step first. |
 | `unifi_mongo_authsource` | str | no | `admin` | MongoDB auth source. |
 | `unifi_mongo_initdb_root_username` | str | no | `root` | MongoDB root username. |
 | `unifi_mongo_tls` | str | no | `"false"` | Whether the UniFi app should connect to MongoDB over TLS. String, not bool. |

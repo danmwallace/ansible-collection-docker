@@ -21,4 +21,5 @@ argument_specs:
         description: Image tag for baserow/baserow.
         type: str
         required: false
-        default: "2.4.3"
+        # renovate: datasource=docker depName=baserow/baserow
+        default: "3.0.2"

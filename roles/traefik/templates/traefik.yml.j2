@@ -19,6 +19,15 @@ entryPoints:
 
   websecure:
     address: ":443"
+{% if traefik_dashboard_local_port %}
+
+  # Dashboard on the host's 127.0.0.1:8081. It must be defined here: Traefik
+  # ignores command-line flags when it finds this file. The name "traefik" keeps
+  # it out of the default entrypoints, so app routers that name no entrypoint
+  # are not served on it too.
+  traefik:
+    address: ":8081"
+{% endif %}
 
 providers:
   docker:

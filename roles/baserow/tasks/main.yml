@@ -16,6 +16,9 @@
   become: true
   notify: Restart baserow compose project
 
+# The restart handler checks this result: a recreate already picked up the new
+# compose file, and restarting on top of it would interrupt the database migrations it
+# runs on its first start after an upgrade.
 - name: Deploy baserow via docker compose
   community.docker.docker_compose_v2:
     project_src: /opt/docker/baserow/
@@ -23,4 +26,5 @@
       - docker-compose.yml
     state: present
   become: true
+  register: baserow_compose_up
   when: baserow_deploy | bool

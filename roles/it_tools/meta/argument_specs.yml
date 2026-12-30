@@ -29,4 +29,5 @@ argument_specs:
           - Upstream tags are "<date>-<short sha>"; see https://hub.docker.com/r/corentinth/it-tools/tags.
         type: str
         required: false
+        # renovate: datasource=docker depName=corentinth/it-tools versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)-[0-9a-f]+$
         default: "2024.10.22-7ca5933"

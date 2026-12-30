@@ -22,18 +22,21 @@ argument_specs:
           - Upgrading from 2.x requires running v2.17.3 once first (see the README).
         type: str
         required: false
-        default: v3.1.1
+        # renovate: datasource=docker depName=ghcr.io/getarcaneapp/manager
+        default: v3.4.2
       arcane_postgres_version:
         description: Image tag for postgres (pinned to a patch release; the same pin as danmwallace.podman.arcane).
         type: str
         required: false
-        default: 17.11-alpine
+        # renovate: datasource=docker depName=postgres
+        default: 17.12-alpine
       arcane_socket_proxy_version:
         description:
           - Image reference after ghcr.io/tecnativa/docker-socket-proxy, used to safely expose the Docker socket to Arcane.
           - Either a tag, or a tag plus its digest (tag@sha256:...). The default pins the floating 3.4 tag to its multi-arch index digest.
         type: str
         required: false
+        # renovate: datasource=docker depName=ghcr.io/tecnativa/docker-socket-proxy
         default: "3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78"
       arcane_encryption_key:
         description:
@@ -66,4 +69,4 @@ argument_specs:
         description: Full PostgreSQL connection URL used by Arcane. Defaults to the bundled arcane-postgres service.
         type: str
         required: false
-        default: "postgresql://arcane:{{ arcane_postgres_password }}@arcane-postgres:5432/arcane"
+        default: "postgresql://{{ arcane_postgres_user }}:{{ arcane_postgres_password }}@arcane-postgres:5432/{{ arcane_postgres_db }}"
