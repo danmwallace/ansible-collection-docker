@@ -51,4 +51,4 @@ argument_specs:
         type: str
         required: false
         # renovate: datasource=docker depName=grafana/grafana
-        default: "13.4.0"
+        default: "13.4.1"
