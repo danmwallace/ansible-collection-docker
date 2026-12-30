@@ -7,6 +7,8 @@ and this collection adheres to [Semantic Versioning](https://semver.org/spec/v2.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-30
+
 ### Security
 
 - `traefik`: `traefik_dashboard_via_hostname` now defaults to `false` (#115). The old default served the Traefik dashboard and its read-only API on 443 with no login. The dashboard stays available on the host's `127.0.0.1:8081`. **A host that never set this variable loses the dashboard on its next run, and Traefik is recreated once** (a few seconds of HTTPS downtime). To keep it, set the variable to `true` together with `traefik_dashboard_basic_auth_users`, `traefik_dashboard_ip_allowlist` or both.
