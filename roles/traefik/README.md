@@ -21,7 +21,7 @@ The Traefik dashboard answers only on the host's `127.0.0.1:8081` by default (`t
 | `traefik_hostname` | str | yes | — | Public hostname of the `traefik` router. Serves the dashboard (`api@internal`) when `traefik_dashboard_via_hostname` is `true`. |
 | `traefik_cloudflare_api_token` | str | yes | — | Cloudflare API token with Zone:DNS edit rights, used for DNS-01. **Supply from vault.** Rendered only into `traefik.env` (root, 0600). |
 | `traefik_cloudflare_email` | str | yes | — | Email Let's Encrypt associates with issued certificates and Cloudflare's `CF_API_EMAIL`. |
-| `traefik_version` | str | no | `v3.8.2` | Image tag for `traefik`. |
+| `traefik_version` | str | no | `v3.8.3` | Image tag for `traefik`. |
 | `traefik_https_bind_address` | str | no | `0.0.0.0` | Address 443 is published on. An empty string publishes without an address: Docker's default of every IPv4 and IPv6 interface. |
 | `traefik_dashboard_local_port` | bool | no | `true` | Serve the dashboard over plain HTTP on the host's `127.0.0.1:8081`. `false` drops the port, entrypoint and router. See [Dashboard](#dashboard). |
 | `traefik_dashboard_via_hostname` | bool | no | `false` | Attach the router for `traefik_hostname` to the dashboard (`api@internal`). When `true`, also set one or both of the lists below; with neither, anyone who can reach 443 can read it. |
@@ -29,7 +29,7 @@ The Traefik dashboard answers only on the host's `127.0.0.1:8081` by default (`t
 | `traefik_dashboard_ip_allowlist` | list[str] | no | `[]` | IPs or CIDRs allowed to reach the dashboard on 443, checked before basic auth. Empty allows any address. |
 | `traefik_extra_env` | dict | no | `{}` | Extra container environment, `NAME: value`, rendered sorted and verbatim (do not quote values). For lego provider options such as `LEGO_DISABLE_CNAME_SUPPORT: "true"`. Rendered into `docker-compose.yml`, which `--diff` shows, so never put secrets here. |
 | `traefik_deploy` | bool | no | `true` | When `false`, renders the compose project under `/opt/docker/traefik/` without starting or restarting the stack (molecule uses this). |
-| `traefik_socket_proxy_version` | str | no | `3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78` | Image tag for `ghcr.io/tecnativa/docker-socket-proxy`, the read-only socket proxy, as `tag@sha256:<digest>`. Keep it on the same pin as `arcane_socket_proxy_version`; Renovate bumps both. |
+| `traefik_socket_proxy_version` | str | no | `3.4@sha256:4b1720d61e834edd1045a6ea10ed1695d86a61b9e84ea4a4fd07069298cc8fd2` | Image tag for `ghcr.io/tecnativa/docker-socket-proxy`, the read-only socket proxy, as `tag@sha256:<digest>`. Keep it on the same pin as `arcane_socket_proxy_version`; Renovate bumps both. |
 
 ## Dependencies
 

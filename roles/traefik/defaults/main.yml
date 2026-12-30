@@ -3,7 +3,7 @@
 # defaults file for traefik
 
 # renovate: datasource=docker depName=traefik
-traefik_version: v3.8.2
+traefik_version: v3.8.3
 
 # Bind address for the HTTPS ingress port (443). Explicitly set to 0.0.0.0
 # to document that all-interfaces binding is intentional for a public reverse
@@ -40,4 +40,4 @@ traefik_deploy: true
 # filter between Traefik and /var/run/docker.sock (#99). Keep it on the same pin
 # as arcane_socket_proxy_version; Renovate bumps both.
 # renovate: datasource=docker depName=ghcr.io/tecnativa/docker-socket-proxy
-traefik_socket_proxy_version: "3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78"
+traefik_socket_proxy_version: "3.4@sha256:4b1720d61e834edd1045a6ea10ed1695d86a61b9e84ea4a4fd07069298cc8fd2"
