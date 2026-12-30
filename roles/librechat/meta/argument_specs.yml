@@ -27,7 +27,7 @@ argument_specs:
         type: str
         required: false
         # renovate: datasource=github-tags depName=LibreChat-AI/LibreChat
-        default: v0.8.9
+        default: v0.9.0
       librechat_install_path:
         description: Filesystem location of the LibreChat checkout. All rendered config files live here.
         type: path

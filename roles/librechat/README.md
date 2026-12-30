@@ -27,7 +27,7 @@ The role exposes ~200 settings via `defaults/main.yml` — every LLM endpoint, e
 | Variable | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `librechat_hostname` | str | yes | — | Public hostname Traefik routes to the LibreChat UI. |
-| `librechat_version` | str | no | `v0.8.9` | Git ref of `LibreChat-AI/LibreChat` to clone. Kept in step with `librechat_api_image`; `main` tracks upstream HEAD. |
+| `librechat_version` | str | no | `v0.9.0` | Git ref of `LibreChat-AI/LibreChat` to clone. Kept in step with `librechat_api_image`; `main` tracks upstream HEAD. |
 | `librechat_install_path` | path | no | `/opt/docker/librechat` | Filesystem location of the LibreChat checkout. |
 | `librechat_data_path` | path | no | `/opt/docker/librechat/data` | Subdirectory for persistent container volumes. Excluded from ownership-migration. |
 | `librechat_owner` | str | no | `ansible` | User that owns the checkout and config files. Must be in the docker group. |
@@ -106,6 +106,7 @@ Example: `ansible-playbook ... --tags librechat-config` re-renders the config fi
 - `librechat_version` defaults to the same release as `librechat_api_image`; keep the two aligned when overriding, since the checkout supplies `librechat.yaml` schema and client assets the API image expects. Setting it to `main` tracks upstream HEAD, which is convenient but fragile.
 - The compose file is rendered to `docker-compose.ansible.yml`, not upstream's tracked `docker-compose.yml`, so the `force: true` git update never reverts it and the stack is not restarted on every converge.
 - Meilisearch will not start on a data directory written by an older version unless `MEILI_UPGRADE_DB` is set. `librechat_meilisearch_upgrade_db` defaults to `true` so image bumps (e.g. v1.53 to v1.57) upgrade `librechat_data_path/meilisearch` in place. Take a copy of that directory first if the index matters to you; the upgrade is one-way.
+- **Upgrading to v0.9.0.** Read upstream's [upgrade notes](https://www.librechat.ai/changelog/v0.9.0#upgrade-notes) first. Back up MongoDB, `librechat.yaml` and the encryption credentials, and check that MongoDB is 4.4 or later. The Assistants endpoints are removed, and OpenID and social sign-in have stricter email checks. Keep `librechat_trust_proxy: 1` behind Traefik: upstream's own default is now `0`.
 - **Image registry move.** Upstream moved to the `LibreChat-AI` GitHub organisation during v0.8.8. `ghcr.io/danny-avila/librechat-api` stops at `v0.8.8-rc4`; releases from v0.8.8 on are published as `ghcr.io/librechat-ai/librechat-api`. An inventory that overrides `librechat_api_image` with the old path must switch to the new one. The role now clones from `LibreChat-AI/LibreChat`; `ansible.builtin.git` updates the `origin` URL of an existing checkout.
 - **`MONGO_AUTO_INDEX` / `MONGO_AUTO_CREATE`.** `librechat_mongo_auto_index` and `librechat_mongo_auto_create` default to `""`. Up to v0.8.7 a blank value meant disabled; in v0.8.9 (`optionalEnabled()` in `api/db/connect.js`) a blank value means Mongoose's default, which is **enabled**. Set both to `"false"` to keep the old behaviour.
 - **MCP name reservations (v0.8.9).** Deployments that created MCP servers in the UI should run upstream's one-off [MCP name reservation migration](https://www.librechat.ai/docs/configuration/upgrade#mcp-name-reservation-migration) after upgrading.
