@@ -18,7 +18,7 @@ argument_specs:
         type: str
         required: false
         # renovate: datasource=docker depName=n8nio/n8n
-        default: "2.50.22"
+        default: "3.8.6"
       n8n_hostname:
         description: Public hostname Traefik routes to the n8n web UI; also used for N8N_HOST and WEBHOOK_URL.
         type: str
